@@ -80,8 +80,8 @@ ils se lisent sur http://127.0.0.1:54324.
 | 1 | Socle du tableau de bord : connexion, rôles, menu | validé |
 | 2 | Commerciaux et utilisateurs | validé |
 | 3 | Carte et suivi du terrain | validé |
-| 4 | Revendeurs | fait et testé — à valider |
-| 5 | Catalogue, prix, promotions | à faire |
+| 4 | Revendeurs | validé |
+| 5 | Catalogue, prix, promotions | validé |
 | 6 | Commandes | à faire |
 | 7 | Stock | à faire |
 | 8 | Tournées et livraisons | à faire |

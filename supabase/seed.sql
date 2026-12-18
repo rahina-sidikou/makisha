@@ -85,6 +85,44 @@ begin
   insert into public.produits (id, code, nom, categorie_id, unite, prix_base, suivi_par_lot) values
     (v_npk, 'NPK-50', 'NPK 15-15-15 sac 50 kg', v_categorie, 'sac', 18500, false),
     (v_uree, 'UREE-50', 'Urée 46 % sac 50 kg', v_categorie, 'sac', 17000, false);
+
+  -- Le reste du catalogue de démonstration : semences et produits de traitement.
+  insert into public.categories_produit (nom) values ('Semences'), ('Produits phytosanitaires');
+  insert into public.produits (code, nom, categorie_id, unite, conditionnement, prix_base, seuil_stock_bas, suivi_par_lot, actif) values
+    ('DAP-50', 'DAP 18-46-0 sac 50 kg', v_categorie, 'sac', '50 kg', 21000, 20, false, true),
+    ('MAIS-25', 'Semence de maïs améliorée', (select id from public.categories_produit where nom = 'Semences'), 'sac', '25 kg', 22000, 10, true, true),
+    ('NIEBE-10', 'Semence de niébé', (select id from public.categories_produit where nom = 'Semences'), 'sac', '10 kg', 9500, 10, true, true),
+    ('MIL-10', 'Semence de mil HKP', (select id from public.categories_produit where nom = 'Semences'), 'sac', '10 kg', 7500, 10, true, false),
+    ('HERBI-1', 'Herbicide glyphosate', (select id from public.categories_produit where nom = 'Produits phytosanitaires'), 'bidon', '1 litre', 4500, 30, true, true),
+    ('INSECT-1', 'Insecticide coton et maraîchage', (select id from public.categories_produit where nom = 'Produits phytosanitaires'), 'bidon', '1 litre', 5200, 30, true, true);
+  update public.produits set seuil_stock_bas = 50, conditionnement = '50 kg' where id in (v_npk, v_uree);
+
+  -- Coûts de revient (administrateur) : l'ancien coût du NPK reste pour les marges passées.
+  insert into public.couts_produits (produit_id, cout_unitaire, date_debut) values
+    (v_npk, 13000, v_jour - 200),
+    (v_npk, 14000, v_jour - 45),
+    (v_uree, 13500, v_jour - 45),
+    ((select id from public.produits where code = 'DAP-50'), 16500, v_jour - 45),
+    ((select id from public.produits where code = 'MAIS-25'), 17000, v_jour - 45),
+    ((select id from public.produits where code = 'NIEBE-10'), 7000, v_jour - 45),
+    ((select id from public.produits where code = 'HERBI-1'), 3200, v_jour - 45),
+    ((select id from public.produits where code = 'INSECT-1'), 3900, v_jour - 45);
+
+  -- Prix par palier : moins cher par quantité, et pour les revendeurs premium.
+  insert into public.prix_paliers (produit_id, niveau, quantite_min, prix_unitaire, date_debut) values
+    (v_npk, null, 20, 18000, v_jour - 60),
+    (v_npk, null, 50, 17500, v_jour - 60),
+    (v_npk, 'premium', 1, 18000, v_jour - 60),
+    (v_uree, null, 20, 16500, v_jour - 60),
+    ((select id from public.produits where code = 'MAIS-25'), 'premium', 1, 21000, v_jour - 60);
+
+  -- Promotions : en cours, à venir et terminée.
+  insert into public.promotions (nom, description, type, valeur, produit_id, categorie_id, niveau, zone_id, quantite_min, quantite_offerte, date_debut, date_fin) values
+    ('Campagne engrais Maradi', 'Avant la saison des pluies', 'remise_pourcentage', 5, null, v_categorie, null,
+     (select id from public.zones where nom = 'Maradi' and niveau = 'region'), 1, 0, v_jour - 10, v_jour + 20),
+    ('10 sacs de maïs, 1 offert', null, 'gratuite', 0, (select id from public.produits where code = 'MAIS-25'), null, null, null, 10, 1, v_jour - 5, v_jour + 25),
+    ('Herbicide à prix spécial', 'Pour les revendeurs actifs', 'prix_special', 4000, (select id from public.produits where code = 'HERBI-1'), null, 'actif', null, 1, 0, v_jour + 10, v_jour + 40),
+    ('Remise niébé', null, 'remise_montant', 500, (select id from public.produits where code = 'NIEBE-10'), null, null, null, 5, 0, v_jour - 60, v_jour - 30);
   insert into public.entrepots (id, nom, latitude, longitude) values (v_entrepot, 'Entrepôt central Niamey', 13.4985, 2.1105);
 
   -- Enregistrés le mois dernier, sauf le kiosque Wadata, recruté aujourd'hui

@@ -2,6 +2,8 @@ import { GuestOnly, RequireAdmin, RequireAuth } from "@/components/auth/route-gu
 import AppLayout from "@/components/layout/app-layout";
 import { paths } from "@/config/paths";
 import CartePage from "@/pages/main/carte";
+import CataloguePage from "@/pages/main/catalogue";
+import ProduitFichePage from "@/pages/main/catalogue/fiche";
 import { comingSoonPages } from "@/pages/main/coming-soon/data";
 import ComingSoonPage from "@/pages/main/coming-soon/page";
 import CommerciauxPage from "@/pages/main/commerciaux";
@@ -9,6 +11,7 @@ import CommercialFichePage from "@/pages/main/commerciaux/fiche";
 import HomePage from "@/pages/main/home/page";
 import { Error404Page } from "@/pages/main/pages";
 import ProfilePage from "@/pages/main/profile/page";
+import PromotionsPage from "@/pages/main/promotions";
 import RevendeursPage from "@/pages/main/revendeurs";
 import RevendeurFichePage from "@/pages/main/revendeurs/fiche";
 import UtilisateursPage from "@/pages/main/utilisateurs";
@@ -34,6 +37,12 @@ export default function App() {
           <Route path={paths.profil} element={<ProfilePage />} />
           <Route path={paths.carte} element={<CartePage />} />
           <Route path={paths.revendeurs} element={<RevendeursPage />} />
+          <Route path={paths.catalogue} element={<CataloguePage />} />
+          <Route
+            path={`${paths.catalogue}/:id`}
+            element={<ProduitFichePage />}
+          />
+          <Route path={paths.promotions} element={<PromotionsPage />} />
           <Route
             path={`${paths.revendeurs}/:id`}
             element={<RevendeurFichePage />}

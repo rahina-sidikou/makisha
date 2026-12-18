@@ -23,7 +23,7 @@ export function exportCsv(name: string, headers: string[], rows: Cell[][]) {
     .join("\r\n");
 
   const url = URL.createObjectURL(
-    new Blob(["﻿", content], { type: "text/csv;charset=utf-8" }),
+    new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" }),
   );
   const link = document.createElement("a");
   link.href = url;

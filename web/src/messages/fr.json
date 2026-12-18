@@ -1024,5 +1024,341 @@
         "placer": "Placer sur la carte"
       }
     }
+  },
+  "catalogue": {
+    "title": "Catalogue",
+    "recherche": "Nom ou code du produit",
+    "ajouter": "Ajouter un produit",
+    "importer": "Importer",
+    "categoriesBouton": "Catégories",
+    "aucun": "Aucun produit pour l’instant. Ajoutez-en un ou importez votre catalogue.",
+    "aucunFiltre": "Aucun produit ne correspond à ces critères.",
+    "sansCout": "Coût non saisi",
+    "paliers": "{count, plural, one {# prix par palier} other {# prix par palier}}",
+    "filtres": {
+      "categorie": "Catégorie",
+      "toutesCategories": "Toutes les catégories",
+      "statut": "Statut",
+      "actifs": "Produits en vente",
+      "desactives": "Produits désactivés",
+      "tous": "Tous les produits",
+      "corbeille": "À la corbeille"
+    },
+    "colonnes": {
+      "produit": "Produit",
+      "unite": "Vendu par",
+      "prix": "Prix de base",
+      "marge": "Marge",
+      "promotion": "Promotion en cours",
+      "statut": "Statut"
+    },
+    "statuts": {
+      "actif": "En vente",
+      "desactive": "Désactivé",
+      "corbeille": "À la corbeille"
+    },
+    "echecs": {
+      "existe": "Ce code (ou ce nom) est déjà utilisé.",
+      "refuse": "Vous n’avez pas le droit de faire cette modification."
+    },
+    "actions": {
+      "menu": "Actions pour {nom}",
+      "voir": "Voir la fiche",
+      "modifier": "Modifier",
+      "desactiver": "Désactiver",
+      "activer": "Remettre en vente",
+      "corbeille": "Mettre à la corbeille",
+      "restaurer": "Restaurer"
+    },
+    "confirmations": {
+      "activer": {
+        "title": "Remettre {nom} en vente ?",
+        "description": "Les commerciaux pourront de nouveau le proposer.",
+        "confirm": "Remettre en vente"
+      },
+      "desactiver": {
+        "title": "Désactiver {nom} ?",
+        "description": "Les commerciaux ne pourront plus le vendre. Son historique (commandes, stock) est conservé.",
+        "confirm": "Désactiver"
+      },
+      "corbeille": {
+        "title": "Mettre {nom} à la corbeille ?",
+        "description": "Il disparaît du catalogue. Son historique est conservé et vous pourrez le restaurer.",
+        "confirm": "Mettre à la corbeille"
+      },
+      "restaurer": {
+        "title": "Restaurer {nom} ?",
+        "description": "Il revient dans le catalogue.",
+        "confirm": "Restaurer"
+      }
+    },
+    "form": {
+      "createTitle": "Nouveau produit",
+      "editTitle": "Modifier le produit",
+      "hint": "Le prix de base est celui d’une unité, sans palier ni promotion.",
+      "code": "Code",
+      "categorie": "Catégorie",
+      "sansCategorie": "Sans catégorie",
+      "nom": "Nom du produit",
+      "nomPlaceholder": "Exemple : NPK 15-15-15 sac 50 kg",
+      "nomHa": "Nom en haoussa",
+      "nomDje": "Nom en zarma",
+      "traductionsHint": "Affichés dans l’application des commerciaux qui travaillent dans ces langues.",
+      "unite": "Vendu par (unité)",
+      "conditionnement": "Conditionnement",
+      "prixBase": "Prix de base (FCFA)",
+      "prixBaseHint": "Prix d’une unité.",
+      "seuil": "Seuil de stock bas",
+      "seuilHint": "Alerte quand le stock passe en dessous.",
+      "suiviParLot": "Suivi par lot",
+      "suiviParLotHint": "Numéro de lot et date de péremption à chaque entrée en stock.",
+      "actif": "En vente",
+      "actifHint": "Décoché : les commerciaux ne peuvent plus le vendre.",
+      "create": "Créer le produit"
+    },
+    "validation": {
+      "code": "2 à 20 caractères : lettres, chiffres, tirets (exemple : NPK-50).",
+      "nom": "Indiquez le nom du produit.",
+      "unite": "Indiquez l’unité de vente (sac, carton…).",
+      "montant": "Un montant en FCFA, sans décimales.",
+      "quantite": "Un nombre (exemple : 20 ou 12,5).",
+      "quantitePositive": "Une quantité supérieure à zéro.",
+      "date": "Choisissez une date.",
+      "dateFin": "La fin doit venir après le début."
+    },
+    "categories": {
+      "title": "Catégories",
+      "description": "Pour ranger les produits et lancer une promotion sur toute une catégorie.",
+      "renommer": "Nom de la catégorie {nom}",
+      "produits": "{count, plural, =0 {aucun produit} one {# produit} other {{nombre} produits}}",
+      "enregistrer": "Renommer",
+      "nouvellePlaceholder": "Nouvelle catégorie",
+      "nouvelle": "Nom de la nouvelle catégorie",
+      "ajouter": "Ajouter",
+      "termine": "Terminé"
+    },
+    "import": {
+      "title": "Importer des produits",
+      "description": "Pour reprendre un catalogue existant. Dans Excel, enregistrez votre tableau au format CSV (« Enregistrer sous… », type CSV).",
+      "etape1": "1. Téléchargez le modèle et remplissez une ligne par produit.",
+      "modele": "Télécharger le modèle",
+      "modeleFichier": "modele-produits",
+      "etape2": "2. Code, nom et prix sont obligatoires. Une catégorie inconnue est créée. « oui » ou « non » pour le suivi par lot et la vente.",
+      "etape3": "3. Choisissez le fichier : chaque ligne est vérifiée avant l’import.",
+      "choisir": "Choisir le fichier",
+      "resume": "{fichier} : {total, plural, one {# ligne} other {# lignes}}, {valides, plural, =0 {aucune prête} one {# prête} other {# prêtes}}, {erreurs, plural, =0 {aucune erreur} one {# avec erreur} other {# avec erreur}}.",
+      "aRegarder": "À corriger dans le fichier",
+      "ligneNom": "Ligne {numero} : {nom}",
+      "autreFichier": "Choisir un autre fichier",
+      "importer": "{count, plural, =0 {Rien à importer} one {Importer # produit} other {Importer {nombre} produits}}",
+      "resultat": "{count, plural, =0 {Aucun produit importé.} one {# produit importé.} other {# produits importés.}}",
+      "termine": "Terminé",
+      "erreurs": {
+        "code": "Code non valable : {valeur}.",
+        "codeConnu": "Le code {code} existe déjà dans le catalogue.",
+        "codeDouble": "Le code {code} est déjà à la ligne {ligne}.",
+        "nom": "Nom manquant.",
+        "prix": "Prix non valable : {valeur}.",
+        "seuil": "Seuil de stock non valable : {valeur}.",
+        "ouiNon": "Colonne {colonne} : « oui » ou « non » attendu ({valeur})."
+      }
+    },
+    "palier": {
+      "createTitle": "Nouveau prix par palier",
+      "editTitle": "Modifier le prix par palier",
+      "description": "Prix de base : {prix} par {unite}. Si plusieurs paliers s’appliquent, l’application prend le prix le plus bas.",
+      "quantiteMin": "À partir de (en {unite})",
+      "niveau": "Pour les revendeurs",
+      "tousNiveaux": "Tous les niveaux",
+      "prix": "Prix par {unite} (FCFA)",
+      "debut": "À partir du",
+      "fin": "Jusqu’au (facultatif)",
+      "finHint": "Vide : sans date de fin.",
+      "create": "Ajouter le palier"
+    },
+    "cout": {
+      "title": "Nouveau coût de revient",
+      "description": "{nom} : l’ancien coût reste enregistré pour que les marges passées restent justes.",
+      "montant": "Coût par {unite} (FCFA)",
+      "dateEffet": "À partir du",
+      "dateEffetHint": "Les ventes faites à partir de cette date utiliseront ce coût.",
+      "dejaCeJour": "Un coût existe déjà à cette date : choisissez une autre date.",
+      "enregistrer": "Enregistrer le coût"
+    },
+    "simulateur": {
+      "title": "Quel prix pour un revendeur ?",
+      "description": "Le même calcul que l’application fera à la commande : palier, puis promotion.",
+      "niveau": "Niveau",
+      "region": "Région",
+      "toutesRegions": "Peu importe",
+      "quantite": "Quantité (en {unite})",
+      "calculer": "Calculer le prix",
+      "erreur": "Indiquez une quantité supérieure à zéro.",
+      "prixUnitaire": "Prix unitaire",
+      "parPalier": "(palier)",
+      "promotion": "Promotion",
+      "remise": "Remise",
+      "offerts": "Offerts",
+      "offertsValeur": "{quantite} {unite}",
+      "total": "Total à payer"
+    },
+    "fiche": {
+      "retour": "Tout le catalogue",
+      "introuvable": "Ce produit est introuvable.",
+      "traductions": "Haoussa : {ha} · Zarma : {dje}",
+      "sansTraduction": "Noms en haoussa et en zarma à compléter.",
+      "prix": {
+        "title": "Prix",
+        "aide": "Le commercial ne saisit jamais un prix : l’application applique ces prix et les promotions.",
+        "base": "Prix de base",
+        "aucunPalier": "Pas de prix par palier : tout le monde paie le prix de base (hors promotion).",
+        "palier": "À partir de {quantite} {unite} : {prix}",
+        "niveau": "Pour les {niveau}",
+        "tousNiveaux": "Pour tous les revendeurs",
+        "du": "du {debut} au {fin}",
+        "depuis": "depuis le {debut}",
+        "modifier": "Modifier ce palier",
+        "supprimer": "Supprimer ce palier",
+        "supprimerTitre": "Supprimer ce prix par palier ?",
+        "ajouter": "Ajouter un prix par palier"
+      },
+      "promotions": {
+        "title": "Promotions sur ce produit",
+        "gerer": "Toutes les promotions",
+        "aucune": "Aucune promotion sur ce produit ni sur sa catégorie."
+      },
+      "cout": {
+        "title": "Coût et marge",
+        "aucun": "Coût de revient pas encore saisi : la marge ne peut pas être calculée.",
+        "actuel": "Coût actuel",
+        "marge": "Marge sur le prix de base",
+        "depuis": "Depuis le {date}",
+        "nouveau": "Nouveau coût",
+        "reserve": "Seul l’administrateur saisit les coûts de revient."
+      }
+    }
+  },
+  "promotions": {
+    "title": "Promotions",
+    "recherche": "Nom, produit ou catégorie",
+    "ajouter": "Nouvelle promotion",
+    "onglets": {
+      "label": "Moment des promotions",
+      "en_cours": "En cours",
+      "a_venir": "À venir",
+      "passees": "Terminées ou arrêtées",
+      "corbeille": "Corbeille"
+    },
+    "vide": {
+      "en_cours": "Aucune promotion en cours.",
+      "a_venir": "Aucune promotion à venir.",
+      "passees": "Aucune promotion terminée ou arrêtée.",
+      "corbeille": "La corbeille est vide."
+    },
+    "moments": {
+      "en_cours": "En cours",
+      "a_venir": "À venir",
+      "terminee": "Terminée",
+      "arretee": "Arrêtée"
+    },
+    "textes": {
+      "unite": "unité",
+      "pourcentage": "−{valeur} %",
+      "montant": "−{montant} par {unite}",
+      "prixSpecial": "Prix spécial : {montant} par {unite}",
+      "gratuite": "{achetes} {unite} achetés, {offerts, plural, one {# offert} other {# offerts}}",
+      "categorie": "Toute la catégorie {nom}",
+      "zone": "{zone}",
+      "quantiteMin": "dès {quantite} achetés",
+      "periode": "du {debut} au {fin}",
+      "niveaux": {
+        "nouveau": "nouveaux revendeurs",
+        "actif": "revendeurs actifs",
+        "premium": "revendeurs premium"
+      }
+    },
+    "actions": {
+      "menu": "Actions pour {nom}",
+      "modifier": "Modifier",
+      "arreter": "Arrêter",
+      "reactiver": "Réactiver",
+      "corbeille": "Mettre à la corbeille",
+      "restaurer": "Restaurer"
+    },
+    "confirmations": {
+      "arreter": {
+        "title": "Arrêter « {nom} » ?",
+        "description": "Elle ne s’appliquera plus aux nouvelles commandes. Vous pourrez la réactiver.",
+        "confirm": "Arrêter"
+      },
+      "reactiver": {
+        "title": "Réactiver « {nom} » ?",
+        "description": "Elle s’appliquera de nouveau pendant sa période.",
+        "confirm": "Réactiver"
+      },
+      "corbeille": {
+        "title": "Mettre « {nom} » à la corbeille ?",
+        "description": "Elle disparaît des listes. Les commandes passées gardent leur remise.",
+        "confirm": "Mettre à la corbeille"
+      },
+      "restaurer": {
+        "title": "Restaurer « {nom} » ?",
+        "description": "Elle revient dans les listes.",
+        "confirm": "Restaurer"
+      }
+    },
+    "echecs": {
+      "existe": "Cette promotion existe déjà.",
+      "refuse": "Vous n’avez pas le droit de faire cette modification."
+    },
+    "form": {
+      "createTitle": "Nouvelle promotion",
+      "editTitle": "Modifier la promotion",
+      "hint": "Une seule promotion s’applique par produit commandé : la plus avantageuse pour le revendeur.",
+      "nom": "Nom",
+      "nomPlaceholder": "Exemple : Campagne engrais Maradi",
+      "type": "Type de promotion",
+      "types": {
+        "remise_pourcentage": "Remise en pourcentage",
+        "remise_montant": "Remise en FCFA par unité",
+        "prix_special": "Prix spécial",
+        "gratuite": "Produits offerts (ex. 10 achetés, 1 offert)"
+      },
+      "valeur": {
+        "remise_pourcentage": "Remise (%)",
+        "remise_montant": "Remise par {unite} (FCFA)",
+        "prix_special": "Prix spécial par {unite} (FCFA)"
+      },
+      "achetes": "Achetés (en {unite})",
+      "offerts": "Offerts (en {unite})",
+      "quantiteMin": "À partir de (en {unite})",
+      "unite": "unité",
+      "cible": "S’applique à",
+      "cibles": {
+        "produit": "Un produit",
+        "categorie": "Toute une catégorie"
+      },
+      "produit": "Produit",
+      "choisirProduit": "Choisir un produit",
+      "categorie": "Catégorie",
+      "choisirCategorie": "Choisir une catégorie",
+      "niveau": "Revendeurs concernés",
+      "tousNiveaux": "Tous les niveaux",
+      "region": "Région",
+      "toutesRegions": "Tout le Niger",
+      "debut": "Du",
+      "fin": "Au",
+      "description": "Description (facultatif)",
+      "descriptionHint": "Une phrase pour les commerciaux : pourquoi, pour qui.",
+      "create": "Créer la promotion"
+    },
+    "validation": {
+      "nom": "Donnez un nom à la promotion.",
+      "entierPositif": "Un nombre entier supérieur à zéro.",
+      "pourcentage": "Une remise de 100 % au plus.",
+      "cible": "Choisissez à quoi elle s’applique.",
+      "date": "Choisissez une date.",
+      "dateFin": "La fin doit venir après le début."
+    }
   }
 }

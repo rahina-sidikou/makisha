@@ -16,7 +16,8 @@ import { importerRevendeurs, type CommercialChoix, type Echec, type Revendeur } 
 import { exportCsv } from "@/utils/export-csv";
 import { formatNombre } from "@/utils/format";
 import { useState, type ChangeEvent } from "react";
-import { analyserImport, COLONNES, EXEMPLE, lireCsv, type LigneImport } from "./import";
+import { lireCsv } from "@/utils/import-csv";
+import { analyserImport, COLONNES, EXEMPLE, type LigneImport } from "./import";
 
 interface ImportDialogProps {
   open: boolean;

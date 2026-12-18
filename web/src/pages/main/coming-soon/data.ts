@@ -14,8 +14,6 @@ import {
   MailIcon,
   MovingBoxIcon,
   PieChartIcon,
-  TagIcon,
-  TicketIcon,
   TrashBinIcon,
   TruckDeliveryIcon,
 } from "@/icons";
@@ -41,8 +39,6 @@ export const comingSoonPages: ComingSoonEntry[] = [
     icon: TruckDeliveryIcon,
   },
   { key: "commandes", path: paths.commandes, module: 6, icon: CartIcon },
-  { key: "catalogue", path: paths.catalogue, module: 5, icon: TagIcon },
-  { key: "promotions", path: paths.promotions, module: 5, icon: TicketIcon },
   { key: "stockEtat", path: paths.stockEtat, module: 7, icon: BoxIcon },
   {
     key: "stockMouvements",

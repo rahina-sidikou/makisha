@@ -484,6 +484,60 @@ select test.v('Synthèse revendeurs : crédit disponible = plafond - encours', '
   select (count(*) = count(*) filter (where credit_disponible = greatest(plafond_credit - encours, 0)))::text
   from public.revendeurs_synthese$$, 'true');
 
+-- ------------------------------------------- catalogue et prix (module 5)
+-- Produit de test : NPK à 1 000 FCFA (prix de base), coût 600.
+-- rv1 : premium, Niamey I · rv2 : actif, Mirriah (Zinder) · rv3 : nouveau, sans zone.
+select test.v('Superviseur : paliers de prix', 'sup', $$
+  with x as (insert into public.prix_paliers (produit_id, niveau, quantite_min, prix_unitaire, date_debut) values
+    (:prod, null, 10, 900, public.aujourdhui() - 1),
+    (:prod, 'premium', 1, 950, public.aujourdhui() - 1),
+    (:prod, null, 1, 500, public.aujourdhui() + 1)
+    returning 1) select count(*) from x$$, '3');
+select test.v('Superviseur : promotions', 'sup', $$
+  with x as (insert into public.promotions (nom, type, valeur, produit_id, categorie_id, niveau, zone_id, quantite_min, quantite_offerte, date_debut, date_fin) values
+    ('Engrais -10 % à Niamey', 'remise_pourcentage', 10, null, :cat, null,
+     (select id from public.zones where nom = 'Niamey' and niveau = 'region'), 1, 0, public.aujourdhui() - 1, public.aujourdhui() + 30),
+    ('5 achetés, 1 offert', 'gratuite', 0, :prod, null, null, null, 5, 1, public.aujourdhui() - 1, public.aujourdhui() + 30),
+    ('Prix spécial niveau actif', 'prix_special', 800, :prod, null, 'actif', null, 1, 0, public.aujourdhui(), public.aujourdhui() + 30)
+    returning 1) select count(*) from x$$, '3');
+select test.v('Prix : sans palier ni promotion, le prix de base', 'sup',
+  $$select prix_unitaire::int || '/' || remise::int || '/' || quantite_gratuite::int || '/' || montant::int from public.tarif(:prod, :rv3, 4)$$, '1000/0/0/4000');
+select test.v('Prix : gratuité dès 5 achetés', 'sup',
+  $$select quantite_gratuite::int || '/' || montant::int from public.tarif(:prod, :rv3, 5)$$, '1/5000');
+select test.v('Prix : palier du niveau premium + remise de la région (le palier futur ne compte pas)', 'sup',
+  $$select prix_unitaire::int || '/' || remise::int || '/' || quantite_gratuite::int || '/' || montant::int || '/' || promotion_nom from public.tarif(:prod, :rv1, 4)$$,
+  '950/380/0/3420/Engrais -10 % à Niamey');
+select test.v('Prix : palier de quantité + la promotion la plus avantageuse (gratuité)', 'sup',
+  $$select prix_unitaire::int || '/' || remise::int || '/' || quantite_gratuite::int || '/' || montant::int from public.tarif(:prod, :rv1, 20)$$, '900/0/4/18000');
+select test.v('Prix : prix spécial réservé au niveau actif, hors de Niamey', 'sup',
+  $$select prix_unitaire::int || '/' || remise::int || '/' || montant::int from public.tarif(:prod, :rv2, 3)$$, '1000/600/2400');
+select test.v('Prix : le commercial obtient le même prix pour son revendeur', 'c1',
+  $$select montant::int from public.tarif(:prod, :rv1, 4)$$, '3420');
+select test.v('Prix : rien pour un compte sans accès', 'nouveau',
+  $$select count(*) from public.tarif(:prod, :rv1, 3)$$, '0');
+select test.v('Prix : fermé sans connexion', 'anon',
+  $$select count(*) from public.tarif(:prod, :rv1, 3)$$, 'ERREUR 42501');
+select test.v('Prix : quantité nulle refusée', 'sup',
+  $$select count(*) from public.tarif(:prod, :rv1, 0)$$, 'ERREUR 22023');
+select test.v('Promotion : le siège l''arrête', 'sup',
+  $$with x as (update public.promotions set actif = false where nom = 'Engrais -10 % à Niamey' returning 1) select count(*) from x$$, '1');
+select test.v('… elle ne s''applique plus', 'sup',
+  $$select montant::int from public.tarif(:prod, :rv1, 4)$$, '3800');
+select test.v('Promotion : un produit ou une catégorie, obligatoire', 'sup', $$
+  insert into public.promotions (nom, type, valeur, date_debut, date_fin) values ('Sans cible', 'remise_montant', 100, public.aujourdhui(), public.aujourdhui())$$, 'ERREUR 23514');
+select test.v('Promotion : interdite au commercial', 'c1', $$
+  insert into public.promotions (nom, type, valeur, produit_id, date_debut, date_fin) values ('X', 'remise_montant', 100, :prod, public.aujourdhui(), public.aujourdhui())$$, 'ERREUR 42501');
+select test.v('Catalogue : marge visible du siège', 'sup',
+  $$select cout_actuel::int || '/' || marge::int || '/' || marge_pct || '/' || nb_paliers from public.produits_catalogue where id = :prod$$, '600/400/40.0/3');
+select test.v('Catalogue : marge invisible du commercial', 'c1',
+  $$select coalesce(marge::text, 'vide') from public.produits_catalogue where id = :prod$$, 'vide');
+select test.v('Produit : code mis en majuscules', 'sup', $$
+  with x as (insert into public.produits (code, nom, prix_base) values ('  uree-50 ', 'Urée 46 %', 900) returning code) select code from x$$, 'UREE-50');
+select test.v('Produit : pas de corbeille pour le superviseur', 'sup',
+  $$update public.produits set deleted_at = now() where code = 'UREE-50'$$, 'ERREUR 42501');
+select test.v('Produit : corbeille par l''administrateur', 'admin',
+  $$with x as (update public.produits set deleted_at = now() where code = 'UREE-50' returning 1) select count(*) from x$$, '1');
+
 -- ------------------------------------------------ alertes, journal, etc.
 select test.v('Alertes : créées par le système uniquement', 'sup',
   $$insert into public.alertes (type, titre) values ('stock_bas', 'x')$$, 'ERREUR 42501');

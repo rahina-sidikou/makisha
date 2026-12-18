@@ -49,3 +49,12 @@ export const formatDuree = (minutes: number) => {
 /** 2026-12-18 → « vendredi 18 décembre » */
 export const formatJour = (iso: string) =>
   format(parseISO(iso), "EEEE d MMMM", { locale: fr });
+
+/**
+ * « sac » → « sacs » au-delà de 1. Les abréviations (kg, l…) et les mots
+ * déjà terminés par s, x ou z ne changent pas.
+ */
+export const uniteAccordee = (unite: string, quantite: number) =>
+  quantite <= 1 || /[sxz]$/i.test(unite) || /^(kg|g|l|t|ml|cl)$/i.test(unite) || unite.includes(" ")
+    ? unite
+    : `${unite}s`;
