@@ -1,0 +1,526 @@
+-- Scénario de test : on joue chaque rôle et on compare au résultat attendu.
+create schema test;
+create table test.ids (nom text primary key, id uuid not null default gen_random_uuid());
+insert into test.ids (nom) values
+  ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
+  ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
+  ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
+  ('vis1'), ('vis2'), ('vis3');
+create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
+
+create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
+language plpgsql as $$
+declare
+  v_sql text := p_sql;
+  v text;
+  r record;
+  v_uid uuid;
+begin
+  for r in select nom, id from test.ids order by length(nom) desc loop
+    v_sql := replace(v_sql, ':' || r.nom, quote_literal(r.id));
+  end loop;
+  if p_qui = 'anon' then
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('role', 'anon', true);
+  elsif p_qui = 'postgres' then
+    perform set_config('request.jwt.claim.sub', '', true);
+  else
+    select id into strict v_uid from test.ids where nom = p_qui;
+    perform set_config('request.jwt.claim.sub', v_uid::text, true);
+    perform set_config('role', 'authenticated', true);
+  end if;
+  begin
+    execute v_sql into v;
+  exception when others then
+    v := 'ERREUR ' || sqlstate;
+    raise notice '% -> % %', p_libelle, sqlstate, sqlerrm;
+  end;
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  insert into test.resultats (ok, libelle, obtenu, attendu)
+  values (v is not distinct from p_attendu, p_libelle, v, p_attendu);
+end $$;
+
+-- ---------------------------------------------------------------- comptes
+insert into auth.users (id, email)
+select id, nom || '@test' from test.ids where nom in ('admin', 'sup', 'c1', 'c2', 'nouveau', 'rev');
+
+select test.v('Nouveaux comptes : inactifs, rôle minimal', 'postgres',
+  $$select count(*) || '/' || count(*) filter (where not actif and role = 'revendeur') from public.profiles$$, '6/6');
+select test.v('Premier admin promu depuis l''éditeur SQL', 'postgres',
+  $$with x as (update public.profiles set role = 'administrateur', actif = true where id = :admin returning 1) select count(*) from x$$, '1');
+select test.v('Admin active le superviseur', 'admin',
+  $$with x as (update public.profiles set role = 'superviseur', actif = true where id = :sup returning 1) select count(*) from x$$, '1');
+select test.v('Admin active les commerciaux', 'admin',
+  $$with x as (update public.profiles set role = 'commercial', actif = true, code_agent = case when id = :c1 then 'C01' else 'C02' end where id in (:c1, :c2) returning 1) select count(*) from x$$, '2');
+select test.v('Admin active un compte revendeur', 'admin',
+  $$with x as (update public.profiles set actif = true where id = :rev returning 1) select count(*) from x$$, '1');
+select test.v('Stock embarqué créé pour chaque commercial', 'postgres',
+  $$select count(*) from public.emplacements where type = 'agent'$$, '2');
+
+-- ------------------------------------------------------- accès de base
+select test.v('Sans connexion : aucune table', 'anon', $$select count(*) from public.zones$$, 'ERREUR 42501');
+select test.v('Sans connexion : aucune fonction', 'anon', $$select public.mon_role()$$, 'ERREUR 42501');
+select test.v('Compte non activé : ne voit rien', 'nouveau',
+  $$select (select count(*) from public.zones) + (select count(*) from public.produits) + (select count(*) from public.revendeurs)$$, '0');
+select test.v('Compte non activé : voit sa fiche', 'nouveau', $$select count(*) from public.profiles$$, '1');
+select test.v('Compte non activé : ne peut pas s''activer', 'nouveau',
+  $$update public.profiles set role = 'administrateur', actif = true where id = :nouveau$$, 'ERREUR 42501');
+select test.v('Superviseur : ne peut pas se promouvoir admin', 'sup',
+  $$update public.profiles set role = 'administrateur' where id = :sup$$, 'ERREUR 42501');
+select test.v('Superviseur : ne modifie pas le compte d''un autre', 'sup',
+  $$with x as (update public.profiles set telephone = '1' where id = :c1 returning 1) select count(*) from x$$, '0');
+select test.v('Commercial : ne change pas lui-même son identifiant (téléphone)', 'c1',
+  $$update public.profiles set telephone = '96000001' where id = :c1$$, 'ERREUR 42501');
+select test.v('Rôle revendeur : aucun accès aux données', 'rev',
+  $$select (select count(*) from public.zones) + (select count(*) from public.produits) + (select count(*) from public.revendeurs)$$, '0');
+select test.v('Zones : 8 régions + 63 départements + 5 arrondissements', 'admin',
+  $$select count(*) filter (where niveau = 'region') || '/' || count(*) filter (where niveau = 'departement') || '/' || count(*) filter (where niveau = 'commune') from public.zones$$, '8/63/5');
+select test.v('Chaque zone rattachée à sa région', 'c1', $$select count(*) from public.zones_regions$$, '76');
+select test.v('Commercial : lit les listes de référence', 'c1',
+  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/4');
+select test.v('Commercial : n''ajoute pas de zone', 'c1',
+  $$insert into public.zones (niveau, nom) values ('region', 'X')$$, 'ERREUR 42501');
+select test.v('Superviseur : ne change pas les paramètres', 'sup',
+  $$with x as (update public.parametres set valeur = '45' where cle = 'revendeur_inactif_jours' returning 1) select count(*) from x$$, '0');
+select test.v('Admin : change les paramètres', 'admin',
+  $$with x as (update public.parametres set valeur = '45' where cle = 'revendeur_inactif_jours' returning 1) select count(*) from x$$, '1');
+
+-- ------------------------------------------------------------ catalogue
+select test.v('Superviseur : crée catégorie + produit + entrepôt', 'sup', $$
+  with a as (insert into public.categories_produit (id, nom) values (:cat, 'Engrais') returning 1),
+       b as (insert into public.produits (id, code, nom, categorie_id, unite, prix_base, suivi_par_lot) values (:prod, 'NPK-50', 'NPK 15-15-15 sac 50 kg', :cat, 'sac', 1000, false) returning 1),
+       c as (insert into public.entrepots (id, nom) values (:ent, 'Entrepôt central Niamey') returning 1)
+  select (select count(*) from a) + (select count(*) from b) + (select count(*) from c)$$, '3');
+select test.v('Superviseur : ne saisit pas le coût de revient', 'sup',
+  $$insert into public.couts_produits (produit_id, cout_unitaire) values (:prod, 600)$$, 'ERREUR 42501');
+select test.v('Admin : saisit le coût de revient', 'admin',
+  $$with x as (insert into public.couts_produits (produit_id, cout_unitaire, date_debut) values (:prod, 600, '2026-01-01') returning 1) select count(*) from x$$, '1');
+select test.v('Commercial : voit le produit, pas son coût', 'c1',
+  $$select (select count(*) from public.produits) || '/' || (select count(*) from public.couts_produits)$$, '1/0');
+
+-- ----------------------------------------------------------- revendeurs
+select test.v('Superviseur : crée 2 revendeurs', 'sup', $$
+  with x as (insert into public.revendeurs (id, nom, telephone, zone_id, commercial_id, niveau, plafond_credit, delai_paiement_jours, latitude, longitude)
+    values (:rv1, 'Boutique Alhéri', '90000000', (select id from public.zones where nom = 'Niamey I'), :c1, 'premium', 500000, 30, 13.52, 2.11),
+           (:rv2, 'Dépôt Zinder Centre', '91000000', (select id from public.zones where nom = 'Mirriah'), :c2, 'actif', 100000, 15, 13.80, 8.99)
+    returning 1) select count(*) from x$$, '2');
+select test.v('Chaque commercial ne voit que son portefeuille', 'c1', $$select string_agg(nom, ',') from public.revendeurs$$, 'Boutique Alhéri');
+select test.v('… idem pour l''autre commercial', 'c2', $$select string_agg(nom, ',') from public.revendeurs$$, 'Dépôt Zinder Centre');
+select test.v('Commercial : crée un prospect (niveau et crédit ignorés)', 'c1', $$
+  with x as (insert into public.revendeurs (id, nom, telephone, commercial_id, niveau, plafond_credit, delai_paiement_jours)
+    values (:rv3, 'Kiosque Wadata', '92000000', :c1, 'premium', 999999, 90) returning niveau, plafond_credit, delai_paiement_jours)
+  select niveau || '/' || plafond_credit || '/' || delai_paiement_jours from x$$, 'nouveau/0.00/0');
+select test.v('Commercial : ne crée pas un revendeur pour un collègue', 'c1',
+  $$insert into public.revendeurs (nom, telephone, commercial_id) values ('X', '91000009', :c2)$$, 'ERREUR 42501');
+select test.v('Commercial : corrige le téléphone, pas le plafond ni l''attribution', 'c1', $$
+  with x as (update public.revendeurs set telephone = '90000001', plafond_credit = 9000000, commercial_id = :c2, niveau = 'nouveau' where id = :rv1
+    returning telephone, plafond_credit, niveau, commercial_id)
+  select telephone || '/' || plafond_credit || '/' || niveau || '/' || (commercial_id = :c1) from x$$, '+22790000001/500000.00/premium/true');
+select test.v('Commercial : ne touche pas le revendeur d''un collègue', 'c1',
+  $$with x as (update public.revendeurs set telephone = '0' where id = :rv2 returning 1) select count(*) from x$$, '0');
+
+-- ---------------------------------------------------------------- stock
+select test.v('Superviseur : réception 100 puis chargement 40 au commercial', 'sup', $$
+  with x as (insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, effectue_par)
+    values ('reception', :prod, 100, null, :ent, :sup), ('chargement', :prod, 40, :ent, :c1, :sup) returning 1) select count(*) from x$$, '2');
+select test.v('Stock : central 60, embarqué 40', 'sup',
+  $$select string_agg(type_emplacement || '=' || quantite::int, ',' order by type_emplacement) from public.stock_actuel$$, 'entrepot=60,agent=40');
+select test.v('Commercial : ne voit que son stock embarqué', 'c1',
+  $$select string_agg(type_emplacement || '=' || quantite::int, ',' order by type_emplacement) from public.stock_actuel$$, 'agent=40');
+select test.v('L''autre commercial : rien', 'c2', $$select count(*) from public.stock_actuel$$, '0');
+select test.v('Commercial : ne se charge pas du stock tout seul', 'c1',
+  $$insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, effectue_par) values ('chargement', :prod, 50, :ent, :c1, :c1)$$, 'ERREUR 42501');
+select test.v('Commercial : ne sort pas le stock d''un collègue', 'c1',
+  $$insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, effectue_par) values ('livraison', :prod, 1, :c2, :rv1, :c1)$$, 'ERREUR 42501');
+
+-- ------------------------------------------------------------ commandes
+select test.v('Commercial : saisit une commande (total trafiqué à 1)', 'c1', $$
+  with x as (insert into public.commandes (id, numero, type, revendeur_id, agent_id, montant_total, montant_paye)
+    values (:cmd1, 'C01-2026-00001', 'vente_directe', :rv1, :c1, 1, 1) returning 1) select count(*) from x$$, '1');
+select test.v('… avec 2 lignes', 'c1', $$
+  with x as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire, remise)
+    values (:cmd1, :prod, 10, 1000, 500), (:cmd1, :prod, 5, 2000, 0) returning 1) select count(*) from x$$, '2');
+select test.v('Totaux calculés par la base + échéance à 30 jours', 'c1',
+  $$select montant_brut || '/' || montant_remise || '/' || montant_total || '/' || montant_paye || '/' || statut_paiement || '/' || (date_echeance - date_commande) from public.commandes where id = :cmd1$$,
+  '20000.00/500.00/19500.00/0.00/impaye/30');
+select test.v('Commercial : ne peut pas déclarer la commande payée', 'c1', $$
+  with x as (update public.commandes set montant_paye = 19500, montant_total = 1 where id = :cmd1 returning montant_total, montant_paye)
+  select montant_total || '/' || montant_paye from x$$, '19500.00/0.00');
+select test.v('Commercial : pas de commande au nom d''un collègue', 'c1',
+  $$insert into public.commandes (numero, revendeur_id, agent_id) values ('X-1', :rv1, :c2)$$, 'ERREUR 42501');
+select test.v('Commercial : pas de commande « livrée » à la main', 'c1',
+  $$insert into public.commandes (numero, revendeur_id, agent_id, statut) values ('X-2', :rv1, :c1, 'livree')$$, 'ERREUR 42501');
+select test.v('… ni par modification', 'c1',
+  $$update public.commandes set statut = 'livree' where id = :cmd1$$, 'ERREUR 42501');
+select test.v('L''autre commercial : ne voit ni la commande ni ses lignes', 'c2',
+  $$select (select count(*) from public.commandes) + (select count(*) from public.commande_lignes)$$, '0');
+select test.v('L''autre commercial : n''ajoute pas de ligne', 'c2',
+  $$insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values (:cmd1, :prod, 1, 1)$$, 'ERREUR 42501');
+select test.v('Ventes du jour : le siège voit la marge', 'sup',
+  $$select (select nom from public.zones z where z.id = v.region_id) || '/' || chiffre_affaires::int || '/' || marge::int from public.ventes_quotidiennes v$$, 'Niamey/19500/10500');
+select test.v('Ventes du jour : le commercial ne voit pas la marge', 'c1',
+  $$select chiffre_affaires::int || '/' || coalesce(marge::int::text, 'cachée') from public.ventes_quotidiennes$$, '19500/cachée');
+
+-- ------------------------------------------------------------ paiements
+select test.v('Commercial : encaisse 10 000 par Airtel Money', 'c1', $$
+  with x as (insert into public.paiements (id, revendeur_id, montant, mode_code, reference_transaction, encaisse_par)
+    values (:pai1, :rv1, 10000, 'airtel_money', 'TX123', :c1) returning 1) select count(*) from x$$, '1');
+select test.v('Commercial : ne valide pas lui-même un paiement', 'c1',
+  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par, statut) values (:rv1, 5, 'airtel_money', 'TX999', :c1, 'confirme')$$, 'ERREUR 42501');
+select test.v('Même transaction saisie deux fois : refusée', 'c1',
+  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par) values (:rv1, 10000, 'airtel_money', 'TX123', :c1)$$, 'ERREUR 23505');
+select test.v('Répartition supérieure au paiement : refusée', 'c1',
+  $$insert into public.paiement_affectations (paiement_id, commande_id, montant) values (:pai1, :cmd1, 12000)$$, 'ERREUR 23514');
+select test.v('Répartition sur la commande', 'c1',
+  $$with x as (insert into public.paiement_affectations (paiement_id, commande_id, montant) values (:pai1, :cmd1, 10000) returning 1) select count(*) from x$$, '1');
+select test.v('Commande : payée partiellement', 'c1',
+  $$select montant_paye || '/' || statut_paiement from public.commandes where id = :cmd1$$, '10000.00/partiel');
+select test.v('Créance du revendeur : 9 500', 'sup',
+  $$select total_du::int from public.creances_revendeurs where revendeur_id = :rv1$$, '9500');
+select test.v('L''autre commercial : ne voit pas le paiement', 'c2', $$select count(*) from public.paiements$$, '0');
+select test.v('Superviseur rejette le paiement → commande impayée', 'sup', $$
+  with x as (update public.paiements set statut = 'rejete', valide_par = :sup, valide_le = now(), motif_rejet = 'Référence introuvable' where id = :pai1 returning 1)
+  select count(*) from x$$, '1');
+select test.v('… vérification', 'sup', $$select montant_paye || '/' || statut_paiement from public.commandes where id = :cmd1$$, '0.00/impaye');
+select test.v('Superviseur confirme finalement le paiement', 'sup', $$
+  with x as (update public.paiements set statut = 'confirme', motif_rejet = null where id = :pai1 returning 1) select count(*) from x$$, '1');
+select test.v('… vérification', 'sup', $$select montant_paye || '/' || statut_paiement from public.commandes where id = :cmd1$$, '10000.00/partiel');
+select test.v('Commercial : ne modifie plus un paiement validé', 'c1',
+  $$with x as (update public.paiements set montant = 19500 where id = :pai1 returning 1) select count(*) from x$$, '0');
+select test.v('Commercial : ne répartit plus un paiement validé', 'c1',
+  $$with x as (update public.paiement_affectations set montant = 1 where paiement_id = :pai1 returning 1) select count(*) from x$$, '0');
+
+-- ----------------------------------------------------------- livraisons
+select test.v('Commercial : démarre la livraison', 'c1', $$
+  with x as (insert into public.livraisons (id, commande_id, revendeur_id, livreur_id, statut) values (:liv1, :cmd1, :rv1, :c1, 'en_cours') returning 1)
+  select count(*) from x$$, '1');
+select test.v('La commande passe « en livraison »', 'c1', $$select statut::text from public.commandes where id = :cmd1$$, 'en_livraison');
+select test.v('Livraison sans preuve : refusée', 'c1', $$update public.livraisons set statut = 'livree' where id = :liv1$$, 'ERREUR 23514');
+select test.v('Livraison avec photo : acceptée', 'c1', $$
+  with x as (update public.livraisons set statut = 'livree', photo_url = 'preuves/liv1.jpg', livree_le = now(), nom_receptionnaire = 'Alhéri' where id = :liv1 returning 1)
+  select count(*) from x$$, '1');
+select test.v('La commande passe « livrée »', 'c1', $$select statut::text from public.commandes where id = :cmd1$$, 'livree');
+select test.v('Commercial : sort 15 sacs de son stock vers le revendeur', 'c1', $$
+  with x as (insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, commande_id, livraison_id, effectue_par)
+    values ('livraison', :prod, 15, :c1, :rv1, :cmd1, :liv1, :c1) returning 1) select count(*) from x$$, '1');
+select test.v('Les 3 niveaux : central 60, embarqué 25, revendeur 15', 'sup', $$
+  select (select string_agg(type_emplacement || '=' || quantite::int, ',' order by type_emplacement) from public.stock_actuel)
+    || ',revendeur=' || (select quantite_estimee::int from public.stock_revendeurs where revendeur_id = :rv1)$$, 'entrepot=60,agent=25,revendeur=15');
+select test.v('Mouvement de stock : non modifiable', 'sup', $$update public.mouvements_stock set quantite = 1$$, 'ERREUR 42501');
+select test.v('Mouvement de stock : non supprimable', 'admin', $$delete from public.mouvements_stock$$, 'ERREUR 42501');
+select test.v('Commande livrée : le commercial ne la modifie plus', 'c1',
+  $$with x as (update public.commandes set notes = 'x' where id = :cmd1 returning 1) select count(*) from x$$, '0');
+select test.v('… ni ses lignes', 'c1',
+  $$with x as (update public.commande_lignes set quantite = 1 where commande_id = :cmd1 returning 1) select count(*) from x$$, '0');
+select test.v('… ni la livraison', 'c1',
+  $$with x as (update public.livraisons set notes = 'x' where id = :liv1 returning 1) select count(*) from x$$, '0');
+select test.v('Commande livrée : pas de ligne ajoutée après coup', 'c1',
+  $$insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values (:cmd1, :prod, 1, 1)$$, 'ERREUR 42501');
+select test.v('Commande livrée : le siège peut encore corriger', 'sup',
+  $$with x as (update public.commandes set notes = 'corrigé' where id = :cmd1 returning 1) select count(*) from x$$, '1');
+select test.v('Commercial : compte le stock chez le revendeur', 'c1',
+  $$with x as (insert into public.releves_stock (id, revendeur_id, agent_id, releve_le) values (:rel1, :rv1, :c1, now() + interval '1 second') returning 1) select count(*) from x$$, '1');
+select test.v('… 12 sacs restants', 'c1',
+  $$with x as (insert into public.releve_stock_lignes (releve_id, produit_id, quantite) values (:rel1, :prod, 12) returning 1) select count(*) from x$$, '1');
+select test.v('L''autre commercial : n''ajoute rien à ce comptage', 'c2',
+  $$insert into public.releve_stock_lignes (releve_id, produit_id, quantite) values (:rel1, :prod, 99)$$, 'ERREUR 42501');
+select test.v('Stock estimé chez le revendeur = dernier comptage', 'c1',
+  $$select quantite_estimee::int from public.stock_revendeurs where revendeur_id = :rv1$$, '12');
+
+-- -------------------------------------------- tournées (hors portefeuille)
+select test.v('Superviseur : commande par téléphone + livraison confiée à l''autre commercial', 'sup', $$
+  with a as (insert into public.commandes (id, numero, revendeur_id) values (:cmd2, 'SIEGE-2026-00001', :rv1) returning 1),
+       b as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) select :cmd2, :prod, 3, 1000 from a returning 1),
+       c as (insert into public.livraisons (id, commande_id, revendeur_id, livreur_id, date_prevue) select :liv2, :cmd2, :rv1, :c2, public.aujourdhui() from a returning 1)
+  select (select count(*) from b) + (select count(*) from c)$$, '2');
+select test.v('Le livreur voit ce revendeur et cette commande, pas le reste', 'c2', $$
+  select (select count(*) from public.revendeurs) || '/' || (select string_agg(numero, ',') from public.commandes) || '/' || (select count(*) from public.commande_lignes)
+    || '/' || (select count(*) from public.paiements)$$, '2/SIEGE-2026-00001/1/0');
+select test.v('Le livreur valide sa livraison avec signature', 'c2', $$
+  with x as (update public.livraisons set statut = 'livree', signature_url = 'preuves/liv2.png', livree_le = now() where id = :liv2 returning 1) select count(*) from x$$, '1');
+select test.v('Superviseur : planifie une tournée', 'sup', $$
+  with a as (insert into public.tournees (id, jour, agent_id, entrepot_id) values (:tour1, public.aujourdhui(), :c1, :ent) returning 1),
+       b as (insert into public.tournee_arrets (tournee_id, revendeur_id, ordre) select :tour1, :rv2, 1 from a returning 1)
+  select count(*) from b$$, '1');
+select test.v('Le commercial voit l''arrêt et le revendeur de sa tournée', 'c1',
+  $$select (select count(*) from public.tournee_arrets) || '/' || (select count(*) from public.revendeurs where id = :rv2)$$, '1/1');
+select test.v('Commercial : ne crée pas de tournée', 'c1',
+  $$insert into public.tournees (jour, agent_id) values (public.aujourdhui(), :c1)$$, 'ERREUR 42501');
+select test.v('Commercial : fait avancer sa tournée', 'c1',
+  $$with x as (update public.tournees set statut = 'en_cours', debut_le = now() where id = :tour1 returning 1) select count(*) from x$$, '1');
+
+-- ------------------------------------------------------------- terrain
+select test.v('Commercial : démarre sa journée', 'c1', $$
+  with a as (insert into public.journees_agent (agent_id, debut_le, debut_latitude, debut_longitude)
+    values (:c1, now() - interval '3 hours', 13.51, 2.12) returning 1) select count(*) from a$$, '1');
+select test.v('Commercial : envoie ses positions GPS', 'c1', $$
+  with c as (insert into public.positions_gps (agent_id, evenement, latitude, longitude, batterie_pct, capture_le)
+    values (:c1, 'debut_journee', 13.51, 2.12, 80, now() - interval '2 hours'), (:c1, 'arrivee_pdv', 13.52, 2.11, 78, now() - interval '1 hour')
+    returning 1) select count(*) from c$$, '2');
+select test.v('Commercial : pointe une visite devant le point de vente', 'c1', $$
+  with b as (insert into public.visites (revendeur_id, agent_id, latitude, longitude) values (:rv1, :c1, 13.52, 2.11)
+    returning passage_confirme, distance_pdv_m) select passage_confirme || '/' || distance_pdv_m from b$$, 'true/0');
+select test.v('Commercial : pas de position au nom d''un collègue', 'c1',
+  $$insert into public.positions_gps (agent_id, evenement, latitude, longitude) values (:c2, 'intervalle', 13, 2)$$, 'ERREUR 42501');
+select test.v('Position GPS : non modifiable', 'c1', $$update public.positions_gps set latitude = 0$$, 'ERREUR 42501');
+select test.v('Carte : le siège voit la dernière position de chaque agent', 'sup',
+  $$select count(*) || '/' || max(evenement::text) from public.dernieres_positions$$, '1/arrivee_pdv');
+select test.v('Carte : un commercial ne voit pas la position des autres', 'c2', $$select count(*) from public.dernieres_positions$$, '0');
+select test.v('Activité revendeurs', 'sup',
+  $$select nb_commandes_30j || '/' || ca_30j::int || '/' || jours_sans_commande from public.activite_revendeurs where revendeur_id = :rv1$$, '2/22500/0');
+
+-- ------------------------------------------- comptes et objectifs (module 2)
+select test.v('Sans connexion : ne crée pas de compte', 'anon',
+  $$select public.creer_compte('commercial', 'Test Test', 'provisoire1', null, '90112233')$$, 'ERREUR 42501');
+select test.v('Commercial : ne crée pas de compte', 'c1',
+  $$select public.creer_compte('commercial', 'Test Test', 'provisoire1', null, '90112233')$$, 'ERREUR 42501');
+select test.v('Superviseur : crée un commercial', 'sup',
+  $$select (public.creer_compte('commercial', '  Moussa   Garba ', 'provisoire1', null, '90 11 22 33', 'ha', null, null, :sup) is not null)::text$$, 'true');
+select test.v('… code proposé, numéro normalisé, mot de passe provisoire', 'sup',
+  $$select code_agent || '/' || telephone || '/' || nom_complet || '/' || langue || '/' || actif || '/' || mot_de_passe_provisoire from public.profiles where telephone = '+22790112233'$$,
+  'C03/+22790112233/Moussa Garba/ha/true/true');
+select test.v('… connexion par téléphone, sans e-mail', 'postgres', $$
+  select u.phone || '/' || coalesce(u.email, 'aucun') || '/' || (u.phone_confirmed_at is not null)
+    || '/' || (select string_agg(i.provider, ',') from auth.identities i where i.user_id = u.id)
+    || '/' || (u.encrypted_password = extensions.crypt('provisoire1', u.encrypted_password))
+  from auth.users u where u.phone = '22790112233'$$, '22790112233/aucun/true/phone/true');
+select test.v('… stock embarqué créé', 'postgres', $$select count(*) from public.emplacements where type = 'agent'$$, '3');
+select test.v('Superviseur : ne crée pas de superviseur', 'sup',
+  $$select public.creer_compte('superviseur', 'Test Test', 'provisoire1', 'x@test.ne')$$, 'ERREUR 42501');
+select test.v('Numéro déjà utilisé : refusé', 'sup',
+  $$select public.creer_compte('commercial', 'Autre Nom', 'provisoire1', null, '+227 90112233')$$, 'ERREUR P0001');
+select test.v('Code agent déjà utilisé : refusé', 'sup',
+  $$select public.creer_compte('commercial', 'Autre Nom', 'provisoire1', null, '90112234', 'fr', 'c01')$$, 'ERREUR P0001');
+select test.v('Mot de passe trop court : refusé', 'sup',
+  $$select public.creer_compte('commercial', 'Autre Nom', 'court', null, '90112234')$$, 'ERREUR P0001');
+select test.v('Admin : crée un superviseur', 'admin',
+  $$select (public.creer_compte('superviseur', 'Hadiza Maman', 'provisoire1', ' Hadiza@Test.NE ', '96 00 00 02') is not null)::text$$, 'true');
+select test.v('… connexion par e-mail, sans téléphone', 'postgres', $$
+  select u.email || '/' || coalesce(u.phone, 'aucun') || '/' || p.role || '/' || p.email || '/' || p.telephone
+    || '/' || (select string_agg(i.provider, ',') from auth.identities i where i.user_id = u.id)
+  from auth.users u join public.profiles p on p.id = u.id where u.email = 'hadiza@test.ne'$$,
+  'hadiza@test.ne/aucun/superviseur/hadiza@test.ne/+22796000002/email');
+select test.v('E-mail déjà utilisé : refusé', 'admin',
+  $$select public.creer_compte('superviseur', 'Autre Nom', 'provisoire1', 'HADIZA@test.ne')$$, 'ERREUR P0001');
+select test.v('Superviseur : modifie un commercial', 'sup',
+  $$select public.modifier_compte((select id from public.profiles where code_agent = 'C03'), 'Moussa Garba', null, '90112299', 'fr', 'C03', null, :sup)::text || 'fait'$$, 'fait');
+select test.v('… le numéro de connexion suit', 'postgres',
+  $$select p.telephone || '/' || u.phone from public.profiles p join auth.users u on u.id = p.id where p.code_agent = 'C03'$$, '+22790112299/22790112299');
+select test.v('Superviseur : ne change pas un rôle', 'sup',
+  $$select public.modifier_compte((select id from public.profiles where code_agent = 'C03'), 'Moussa Garba', 'm@test.ne', '90112299', 'fr', 'C03', null, null, 'superviseur')$$, 'ERREUR 42501');
+select test.v('Superviseur : ne touche pas un compte du siège', 'sup',
+  $$select public.reinitialiser_mot_de_passe(:admin, 'nouveau123')$$, 'ERREUR 42501');
+select test.v('Changement de mot de passe : il n''est plus provisoire', 'postgres', $$
+  with x as (update auth.users set encrypted_password = extensions.crypt('monsecret1', extensions.gen_salt('bf', 4)) where phone = '22790112299' returning id)
+  select count(*) from x$$, '1');
+select test.v('… vérification', 'postgres',
+  $$select mot_de_passe_provisoire::text from public.profiles where code_agent = 'C03'$$, 'false');
+select test.v('Superviseur : réinitialise le mot de passe d''un commercial', 'sup',
+  $$select public.reinitialiser_mot_de_passe((select id from public.profiles where code_agent = 'C03'), 'provisoire2')::text || 'fait'$$, 'fait');
+select test.v('… de nouveau provisoire', 'postgres', $$
+  select p.mot_de_passe_provisoire || '/' || (u.encrypted_password = extensions.crypt('provisoire2', u.encrypted_password))
+  from public.profiles p join auth.users u on u.id = p.id where p.code_agent = 'C03'$$, 'true/true');
+select test.v('Admin : pas d''identifiant changé à la main', 'admin',
+  $$update public.profiles set email = 'x@test' where id = :sup$$, 'ERREUR 42501');
+select test.v('Admin : ne se désactive pas lui-même', 'admin',
+  $$select public.activer_compte(:admin, false)$$, 'ERREUR P0001');
+select test.v('Dernier administrateur : protégé', 'postgres',
+  $$update public.profiles set actif = false where id = :admin$$, 'ERREUR P0001');
+select test.v('Superviseur : désactive un commercial', 'sup',
+  $$select public.activer_compte((select id from public.profiles where code_agent = 'C03'), false)::text || 'fait'$$, 'fait');
+select test.v('Superviseur : pas de corbeille', 'sup',
+  $$select public.archiver_compte((select id from public.profiles where code_agent = 'C03'), true)$$, 'ERREUR 42501');
+select test.v('Admin : met le compte à la corbeille', 'admin',
+  $$select public.archiver_compte((select id from public.profiles where code_agent = 'C03'), true)::text || 'fait'$$, 'fait');
+select test.v('Superviseur : ne touche plus un compte en corbeille', 'sup',
+  $$select public.activer_compte((select id from public.profiles where code_agent = 'C03'), true)$$, 'ERREUR 42501');
+select test.v('Code agent jamais réutilisé', 'sup', $$select public.prochain_code_agent()$$, 'C04');
+select test.v('Admin : restaure le compte (il reste désactivé)', 'admin',
+  $$select public.archiver_compte((select id from public.profiles where code_agent = 'C03'), false)::text || 'fait'$$, 'fait');
+select test.v('… vérification', 'postgres',
+  $$select (deleted_at is null) || '/' || actif from public.profiles where code_agent = 'C03'$$, 'true/false');
+select test.v('Session ouverte sur ce compte', 'postgres', $$
+  with x as (insert into auth.sessions (user_id) select id from public.profiles where code_agent = 'C03' returning 1) select count(*) from x$$, '1');
+select test.v('Admin : change un rôle (commercial → superviseur)', 'admin',
+  $$select public.modifier_compte((select id from public.profiles where code_agent = 'C03'), 'Moussa Garba', 'Moussa@test.ne', '90112299', 'fr', null, null, null, 'superviseur')::text || 'fait'$$, 'fait');
+select test.v('… connexion par e-mail, code agent gardé, session fermée', 'postgres', $$
+  select u.email || '/' || coalesce(u.phone, 'aucun') || '/' || p.role || '/' || p.code_agent
+    || '/' || (select string_agg(i.provider, ',') from auth.identities i where i.user_id = u.id)
+    || '/' || (select count(*) from auth.sessions s where s.user_id = u.id)
+  from auth.users u join public.profiles p on p.id = u.id where p.code_agent = 'C03'$$, 'moussa@test.ne/aucun/superviseur/C03/email/0');
+select test.v('Admin : ne change pas son propre rôle', 'admin',
+  $$select public.modifier_compte(:admin, 'Admin', 'admin@test', null, 'fr', null, null, null, 'superviseur')$$, 'ERREUR P0001');
+select test.v('Compte revendeur : pas encore disponible', 'admin',
+  $$select public.creer_compte('revendeur', 'Test Test', 'provisoire1', 'r@test.ne')$$, 'ERREUR P0001');
+select test.v('Numéro de téléphone invalide : refusé', 'sup',
+  $$select public.creer_compte('commercial', 'Autre Nom', 'provisoire1', null, '123')$$, 'ERREUR P0001');
+select test.v('Superviseur : fixe les objectifs du mois', 'sup', $$
+  with x as (insert into public.objectifs_commerciaux (commercial_id, mois, chiffre_affaires, visites, nouveaux_revendeurs)
+    values (:c1, date_trunc('month', public.aujourdhui()::timestamp)::date, 1000000, 60, 5) returning fixe_par)
+  select (fixe_par = :sup)::text from x$$, 'true');
+select test.v('Commercial : voit ses objectifs, ne les fixe pas', 'c1',
+  $$with x as (update public.objectifs_commerciaux set visites = 1 returning 1) select (select count(*) from public.objectifs_commerciaux) || '/' || (select count(*) from x)$$, '1/0');
+select test.v('L''autre commercial : ne voit pas ces objectifs', 'c2', $$select count(*) from public.objectifs_commerciaux$$, '0');
+select test.v('Synthèse : chiffres du commercial', 'sup', $$
+  select ca_mois::int || '/' || commandes_mois || '/' || visites_mois || '/' || encaissements_mois::int || '/' || objectif_ca::int
+    || '/' || nb_revendeurs || '/' || stock_embarque::int || '/' || journee_en_cours
+  from public.commerciaux_synthese where id = :c1$$, '19500/1/1/10000/1000000/2/25/true');
+select test.v('Synthèse : un commercial ne voit que sa ligne', 'c2', $$select count(*) from public.commerciaux_synthese$$, '1');
+select test.v('Synthèse : fermée sans connexion', 'anon', $$select count(*) from public.commerciaux_synthese$$, 'ERREUR 42501');
+select test.v('Objectifs : un seul par commercial et par mois', 'sup', $$
+  insert into public.objectifs_commerciaux (commercial_id, mois) values (:c1, date_trunc('month', public.aujourdhui()::timestamp)::date)$$, 'ERREUR 23505');
+select test.v('Objectifs : le mois commence le 1er', 'sup',
+  $$insert into public.objectifs_commerciaux (commercial_id, mois) values (:c2, '2026-12-15')$$, 'ERREUR 23514');
+select test.v('Commercial : encaisse 2 000 en espèces', 'c1', $$
+  with x as (insert into public.paiements (revendeur_id, montant, mode_code, encaisse_par) values (:rv1, 2000, 'especes', :c1) returning 1) select count(*) from x$$, '1');
+select test.v('Synthèse : espèces à reverser et créances du portefeuille', 'sup', $$
+  select especes_a_reverser::int || '/' || encaissements_mois::int || '/' || creances_portefeuille::int || '/' || nouveaux_revendeurs_mois
+  from public.commerciaux_synthese where id = :c1$$, '2000/12000/12500/1');
+select test.v('Synthèse : la corbeille ne compte que les commerciaux', 'sup', $$select count(*) from public.commerciaux_synthese$$, '2');
+select test.v('Superviseur : réattribue un revendeur', 'sup',
+  $$with x as (update public.revendeurs set commercial_id = :c2 where id = :rv3 returning 1) select count(*) from x$$, '1');
+
+-- ----------------------------------------- suivi du terrain (module 3)
+select test.v('Visite : la distance est mesurée par la base, pas par le téléphone', 'c1', $$
+  with x as (insert into public.visites (id, revendeur_id, agent_id, latitude, longitude, distance_pdv_m)
+    values (:vis1, :rv1, :c1, 13.53, 2.11, 5) returning distance_pdv_m, passage_confirme, raison_non_confirme)
+  select distance_pdv_m || '/' || passage_confirme || '/' || raison_non_confirme from x$$, '1112/false/trop_loin');
+select test.v('Passage non confirmé : alerte pour le siège', 'sup',
+  $$select count(*) || '/' || max(gravite::text) from public.alertes where type = 'passage_non_confirme' and visite_id = :vis1$$, '1/attention');
+select test.v('Fausse position : passage non confirmé', 'c1', $$
+  with x as (insert into public.visites (id, revendeur_id, agent_id, latitude, longitude, position_fictive)
+    values (:vis2, :rv1, :c1, 13.52, 2.11, true) returning raison_non_confirme) select raison_non_confirme::text from x$$, 'fausse_position');
+select test.v('… alerte critique', 'sup', $$select gravite::text from public.alertes where visite_id = :vis2$$, 'critique');
+select test.v('Visite sans GPS : passage non confirmé', 'c1', $$
+  with x as (insert into public.visites (id, revendeur_id, agent_id) values (:vis3, :rv1, :c1) returning raison_non_confirme)
+  select raison_non_confirme::text from x$$, 'sans_gps');
+select test.v('Visite : la position ne se corrige pas', 'c1',
+  $$update public.visites set latitude = 13.52 where id = :vis1$$, 'ERREUR 42501');
+select test.v('Visite : l''heure d''arrivée ne se corrige pas, même par le siège', 'sup',
+  $$update public.visites set arrivee_le = now() - interval '1 hour' where id = :vis1$$, 'ERREUR 42501');
+select test.v('Visite : le commercial ne la retire pas', 'c1',
+  $$update public.visites set deleted_at = now() where id = :vis1$$, 'ERREUR 42501');
+select test.v('Visite : pas de fin sans résultat', 'c1',
+  $$update public.visites set depart_le = now() where id = :vis1$$, 'ERREUR 23514');
+select test.v('Passage non confirmé : pas de fin sans photo ni motif', 'c1',
+  $$update public.visites set depart_le = now(), motif_sans_resultat = 'gerant_absent' where id = :vis1$$, 'ERREUR 23514');
+select test.v('Passage non confirmé : fin avec photo, motif et résultat', 'c1', $$
+  with x as (update public.visites set depart_le = now(), motif_sans_resultat = 'gerant_absent', justification = 'Route barrée',
+    photo_url = 'visites/x.jpg' where id = :vis1 returning 1) select count(*) from x$$, '1');
+select test.v('Visite terminée : figée', 'c1',
+  $$update public.visites set motif_sans_resultat = 'refus' where id = :vis1$$, 'ERREUR 42501');
+select test.v('… sauf les notes', 'c1',
+  $$with x as (update public.visites set notes = 'Repasser lundi' where id = :vis1 returning 1) select count(*) from x$$, '1');
+select test.v('Visite : l''heure de départ ne se corrige pas', 'c1',
+  $$update public.visites set depart_le = now() + interval '1 hour' where id = :vis1$$, 'ERREUR 42501');
+select test.v('Relevé de stock pendant la visite', 'c1', $$
+  with v as (select id from public.visites where agent_id = :c1 and passage_confirme and depart_le is null),
+       r as (insert into public.releves_stock (revendeur_id, agent_id, visite_id) select :rv1, :c1, id from v returning 1)
+  select count(*) from r$$, '1');
+select test.v('… compte comme résultat : la visite se termine', 'c1', $$
+  with x as (update public.visites set depart_le = now() where agent_id = :c1 and passage_confirme and depart_le is null returning 1)
+  select count(*) from x$$, '1');
+select test.v('Visite : impossible sans journée démarrée', 'c2',
+  $$insert into public.visites (revendeur_id, agent_id, latitude, longitude) values (:rv2, :c2, 13.80, 8.99)$$, 'ERREUR 23514');
+select test.v('Position : refusée en dehors de la journée de travail', 'c2',
+  $$insert into public.positions_gps (agent_id, evenement, latitude, longitude) values (:c2, 'intervalle', 13.80, 8.99)$$, 'ERREUR 23514');
+select test.v('Journée : le début ne se corrige pas', 'c1',
+  $$update public.journees_agent set debut_le = now() - interval '5 hours' where agent_id = :c1$$, 'ERREUR 42501');
+select test.v('Journée : fin de journée', 'c1', $$
+  with x as (update public.journees_agent set fin_le = now(), fin_latitude = 13.51, fin_longitude = 2.12 where agent_id = :c1 returning 1)
+  select count(*) from x$$, '1');
+select test.v('… la fin ne se corrige pas', 'c1',
+  $$update public.journees_agent set fin_le = now() + interval '2 hours' where agent_id = :c1$$, 'ERREUR 42501');
+select test.v('Commercial : pose la position d''un point de vente qui n''en a pas', 'c2',
+  $$with x as (update public.revendeurs set latitude = 13.50, longitude = 2.10 where id = :rv3 returning 1) select count(*) from x$$, '1');
+select test.v('… mais ne la déplace pas', 'c2',
+  $$update public.revendeurs set latitude = 13.60 where id = :rv3$$, 'ERREUR 42501');
+select test.v('Le siège déplace la position d''un point de vente', 'sup',
+  $$with x as (update public.revendeurs set latitude = 13.51 where id = :rv3 returning 1) select count(*) from x$$, '1');
+select test.v('Fil d''activité : la journée dans l''ordre', 'sup', $$
+  select string_agg(type, ',' order by moment) from public.fil_activite
+  where agent_id = :c1 and type in ('debut_journee', 'arrivee', 'releve_stock', 'fin_journee')
+    and (type <> 'releve_stock' or visite_id is not null)$$,
+  'debut_journee,arrivee,arrivee,arrivee,arrivee,releve_stock,fin_journee');
+select test.v('Fil d''activité : un commercial ne voit pas les journées des autres', 'c2',
+  $$select count(*) from public.fil_activite where agent_id = :c1 and type in ('debut_journee', 'fin_journee')$$, '0');
+select test.v('Bilan de journée', 'sup', $$
+  select nb_visites || '/' || visites_confirmees || '/' || visites_non_confirmees || '/' || visites_sans_resultat
+    || '/' || (motifs_sans_resultat ->> 'gerant_absent') || '/' || nb_positions || '/' || km_parcourus
+  from public.bilans_journees where agent_id = :c1$$, '4/1/3/1/1/2/1.6');
+select test.v('Visites : résultat de chacune', 'c1', $$
+  select string_agg(coalesce(motif_sans_resultat::text, case when releve_stock then 'releve' end, 'en_cours'), ',' order by arrivee_le)
+  from public.visites_detail where agent_id = :c1$$, 'releve,gerant_absent,en_cours,en_cours');
+select test.v('Carte : un commercial voit les mêmes points de vente que dans sa liste', 'c1',
+  $$select ((select count(*) from public.carte_revendeurs) = (select count(*) from public.revendeurs))::text$$, 'true');
+select test.v('Carte : le siège voit tous les points de vente', 'sup',
+  $$select count(*) || '/' || max(etat) filter (where id = :rv3) from public.carte_revendeurs$$, '3/normal');
+
+-- ------------------------------------------------- revendeurs (module 4)
+select test.v('Revendeurs : chacun reçoit un code R00001…', 'sup',
+  $$select (count(*) = count(*) filter (where code ~ '^R[0-9]{5}$'))::text from public.revendeurs$$, 'true');
+select test.v('Revendeurs : téléphone au format international', 'sup',
+  $$select telephone from public.revendeurs where id = :rv2$$, '+22791000000');
+select test.v('Revendeurs : numéro invalide refusé', 'sup',
+  $$insert into public.revendeurs (nom, telephone) values ('Y', '12')$$, 'ERREUR P0001');
+select test.v('Doublon de téléphone : signalé, même hors portefeuille', 'c2',
+  $$select count(*) || '/' || max(nom) from public.revendeurs_meme_telephone('90 00 00 01')$$, '1/Boutique Alhéri');
+select test.v('Doublon : la fiche en cours ne compte pas', 'sup',
+  $$select count(*) from public.revendeurs_meme_telephone('90000001', :rv1)$$, '0');
+select test.v('Doublon : fermé sans connexion', 'anon',
+  $$select count(*) from public.revendeurs_meme_telephone('90000001')$$, 'ERREUR 42501');
+select test.v('Commercial : ne change pas le code d''un revendeur', 'c1',
+  $$with x as (update public.revendeurs set code = 'X1' where id = :rv1 returning code) select (code <> 'X1')::text from x$$, 'true');
+select test.v('Superviseur : pas de corbeille', 'sup',
+  $$update public.revendeurs set deleted_at = now() where id = :rv2$$, 'ERREUR 42501');
+select test.v('Administrateur : met à la corbeille', 'admin',
+  $$with x as (update public.revendeurs set deleted_at = now() where id = :rv2 returning 1) select count(*) from x$$, '1');
+select test.v('… et restaure', 'admin',
+  $$with x as (update public.revendeurs set deleted_at = null where id = :rv2 returning 1) select count(*) from x$$, '1');
+select test.v('Synthèse revendeurs : un commercial ne voit que ce qu''il voit déjà', 'c1',
+  $$select ((select count(*) from public.revendeurs_synthese) = (select count(*) from public.revendeurs))::text$$, 'true');
+select test.v('Synthèse revendeurs : crédit disponible = plafond - encours', 'sup', $$
+  select (count(*) = count(*) filter (where credit_disponible = greatest(plafond_credit - encours, 0)))::text
+  from public.revendeurs_synthese$$, 'true');
+
+-- ------------------------------------------------ alertes, journal, etc.
+select test.v('Alertes : créées par le système uniquement', 'sup',
+  $$insert into public.alertes (type, titre) values ('stock_bas', 'x')$$, 'ERREUR 42501');
+select test.v('Journal : visible de l''admin', 'admin', $$select (count(*) > 20)::text from public.journal_activite$$, 'true');
+select test.v('Journal : qui a rejeté le paiement ?', 'admin', $$
+  select count(*) from public.journal_activite
+  where table_nom = 'paiements' and action = 'UPDATE' and utilisateur_id = :sup and apres ->> 'statut' = 'rejete'$$, '1');
+select test.v('Journal : invisible du superviseur et des commerciaux', 'sup', $$select count(*) from public.journal_activite$$, '0');
+select test.v('Journal : non modifiable, même par l''admin', 'admin', $$delete from public.journal_activite$$, 'ERREUR 42501');
+select test.v('Suppression définitive : refusée au commercial et au superviseur', 'sup',
+  $$with x as (delete from public.revendeurs where id = :rv3 returning 1) select count(*) from x$$, '0');
+select test.v('Suppression définitive : admin', 'admin',
+  $$with x as (delete from public.revendeurs where id = :rv3 returning 1) select count(*) from x$$, '1');
+select test.v('Compte désactivé : accès coupé aussitôt', 'admin',
+  $$with x as (update public.profiles set actif = false where id = :c2 returning 1) select count(*) from x$$, '1');
+select test.v('… vérification', 'c2',
+  $$select (select count(*) from public.revendeurs) + (select count(*) from public.commandes) + (select count(*) from public.zones)$$, '0');
+
+-- ------------------------------------------------------ contrôles globaux
+select test.v('RLS activé sur toutes les tables', 'postgres',
+  $$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$$, '0');
+select test.v('Toutes les vues en security_invoker', 'postgres', $$
+  select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'v' and coalesce(c.reloptions::text, '') not like '%security_invoker=true%'$$, '0');
+select test.v('Aucun droit pour anon / public sur les tables', 'postgres', $$
+  select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'PUBLIC')$$, '0');
+select test.v('Aucune fonction exécutable par anon / public', 'postgres', $$
+  select count(*) from information_schema.role_routine_grants where routine_schema = 'public' and grantee in ('anon', 'PUBLIC')$$, '0');
+select test.v('Fonctions internes fermées aux utilisateurs', 'postgres', $$
+  select count(*) from information_schema.role_routine_grants
+  where routine_schema = 'public' and grantee = 'authenticated' and routine_name like 'fn\_%'$$, '0');
+select test.v('Temps réel : 7 tables publiées', 'postgres',
+  $$select count(*) from pg_publication_tables where pubname = 'supabase_realtime'$$, '7');
+select test.v('Tables', 'postgres', $$select count(*) from pg_tables where schemaname = 'public'$$, '33');
+
+\pset format unaligned
+\pset tuples_only on
+select case when ok then 'ok   ' else 'ECHEC' end || ' | ' || libelle || case when ok then '' else '  → obtenu « ' || coalesce(obtenu, 'null') || ' », attendu « ' || coalesce(attendu, 'null') || ' »' end
+from test.resultats order by n;
+select count(*) filter (where ok) || ' réussis, ' || count(*) filter (where not ok) || ' en échec' from test.resultats;

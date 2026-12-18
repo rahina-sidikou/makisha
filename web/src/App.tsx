@@ -1,0 +1,90 @@
+import { GuestOnly, RequireAdmin, RequireAuth } from "@/components/auth/route-guards";
+import AppLayout from "@/components/layout/app-layout";
+import { paths } from "@/config/paths";
+import CartePage from "@/pages/main/carte";
+import { comingSoonPages } from "@/pages/main/coming-soon/data";
+import ComingSoonPage from "@/pages/main/coming-soon/page";
+import CommerciauxPage from "@/pages/main/commerciaux";
+import CommercialFichePage from "@/pages/main/commerciaux/fiche";
+import HomePage from "@/pages/main/home/page";
+import { Error404Page } from "@/pages/main/pages";
+import ProfilePage from "@/pages/main/profile/page";
+import RevendeursPage from "@/pages/main/revendeurs";
+import RevendeurFichePage from "@/pages/main/revendeurs/fiche";
+import UtilisateursPage from "@/pages/main/utilisateurs";
+import {
+  AuthLayout,
+  ResetPasswordPage,
+  SignInPage,
+  UpdatePasswordPage,
+} from "@/pages/others/auth";
+import "flatpickr/dist/flatpickr.css";
+import { Route, Routes } from "react-router";
+
+const sharedPages = comingSoonPages.filter((page) => !page.adminOnly);
+const adminPages = comingSoonPages.filter((page) => page.adminOnly);
+
+export default function App() {
+  return (
+    <Routes>
+      {/* Tableau de bord : administrateur et superviseur */}
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path={paths.profil} element={<ProfilePage />} />
+          <Route path={paths.carte} element={<CartePage />} />
+          <Route path={paths.revendeurs} element={<RevendeursPage />} />
+          <Route
+            path={`${paths.revendeurs}/:id`}
+            element={<RevendeurFichePage />}
+          />
+          <Route path={paths.commerciaux} element={<CommerciauxPage />} />
+          <Route
+            path={`${paths.commerciaux}/:id`}
+            element={<CommercialFichePage />}
+          />
+
+          {sharedPages.map((page) => (
+            <Route
+              key={page.key}
+              path={page.path}
+              element={<ComingSoonPage page={page} />}
+            />
+          ))}
+
+          {/* Administration : administrateur seulement */}
+          <Route element={<RequireAdmin />}>
+            <Route
+              path={paths.utilisateurs}
+              element={<UtilisateursPage />}
+            />
+            {adminPages.map((page) => (
+              <Route
+                key={page.key}
+                path={page.path}
+                element={<ComingSoonPage page={page} />}
+              />
+            ))}
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Connexion */}
+      <Route element={<AuthLayout />}>
+        <Route element={<GuestOnly />}>
+          <Route path={paths.connexion} element={<SignInPage />} />
+          <Route
+            path={paths.motDePasseOublie}
+            element={<ResetPasswordPage />}
+          />
+        </Route>
+        <Route
+          path={paths.nouveauMotDePasse}
+          element={<UpdatePasswordPage />}
+        />
+      </Route>
+
+      <Route path="*" element={<Error404Page />} />
+    </Routes>
+  );
+}

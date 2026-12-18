@@ -1,0 +1,241 @@
+-- =====================================================================
+-- MAKISHA — comptes et données de test pour le développement LOCAL
+-- =====================================================================
+-- Chargé uniquement sur l'ordinateur du développeur, par
+-- `npm run base:demarrer` (au premier démarrage) et `npm run base:reinitialiser`.
+--
+-- NE JAMAIS exécuter ce fichier sur le serveur de production :
+-- le mot de passe ci-dessous est écrit en clair.
+--
+-- Même mot de passe pour tous les comptes : voir v_mot_de_passe.
+--   Tableau de bord (e-mail)  : admin@makisha.test, superviseur@makisha.test,
+--                               inactif@makisha.test (désactivé → refusé)
+--   Application mobile (tél.) : 90 00 00 01 à 90 00 00 05, les commerciaux C01 à C05
+--                               (refusés par le tableau de bord)
+-- =====================================================================
+do $$
+declare
+  v_mot_de_passe constant text := 'Makisha-local-2026';
+  v_admin uuid;
+  v_sup uuid;
+  v_inactif uuid;
+  v_c1 uuid;
+  v_c2 uuid;
+  v_c3 uuid;
+  v_c4 uuid;
+  v_c5 uuid;
+  v_categorie constant uuid := gen_random_uuid();
+  v_npk constant uuid := gen_random_uuid();
+  v_uree constant uuid := gen_random_uuid();
+  v_entrepot constant uuid := gen_random_uuid();
+  v_r1 constant uuid := gen_random_uuid();
+  v_r2 constant uuid := gen_random_uuid();
+  v_r3 constant uuid := gen_random_uuid();
+  v_r4 constant uuid := gen_random_uuid();
+  v_r5 constant uuid := gen_random_uuid();
+  v_r6 constant uuid := gen_random_uuid();
+  v_r7 constant uuid := gen_random_uuid();
+  v_r8 constant uuid := gen_random_uuid();
+  v_r9 constant uuid := gen_random_uuid();
+  v_cmd1 constant uuid := gen_random_uuid();
+  v_cmd2 constant uuid := gen_random_uuid();
+  v_cmd3 constant uuid := gen_random_uuid();
+  v_cmd4 constant uuid := gen_random_uuid();
+  v_visite constant uuid := gen_random_uuid();
+  v_v2 constant uuid := gen_random_uuid();
+  v_v3 constant uuid := gen_random_uuid();
+  v_v4 constant uuid := gen_random_uuid();
+  v_v5 constant uuid := gen_random_uuid();
+  v_v_hier constant uuid := gen_random_uuid();
+  v_releve constant uuid := gen_random_uuid();
+  -- Début des journées d'aujourd'hui : Abdoulaye (C01) et Salissou (C03).
+  v_t1 constant timestamptz := now() - interval '5 hours';
+  v_t3 constant timestamptz := now() - interval '6 hours';
+  v_jour constant date := public.aujourdhui();
+  v_mois constant date := date_trunc('month', public.aujourdhui()::timestamp)::date;
+  v_annee constant text := to_char(public.aujourdhui(), 'YYYY');
+  v_hier constant date := public.aujourdhui() - 1;
+  v_avant_hier constant date := public.aujourdhui() - 2;
+begin
+  -- ------------------------------------------------------------- siège
+  v_admin := public.fn_creer_compte('administrateur', 'Aïchatou Moussa', v_mot_de_passe,
+    'admin@makisha.test', '90 10 00 01', p_provisoire => false);
+  v_sup := public.fn_creer_compte('superviseur', 'Ibrahim Souley', v_mot_de_passe,
+    'superviseur@makisha.test', '90 10 00 02', p_provisoire => false);
+  v_inactif := public.fn_creer_compte('superviseur', 'Mariama Hamidou', v_mot_de_passe,
+    'inactif@makisha.test', p_provisoire => false);
+  update public.profiles set actif = false where id = v_inactif;
+
+  -- ------------------------------------------------------- commerciaux
+  -- Codes agent attribués dans l'ordre : C01, C02, C03, C04, C05.
+  v_c1 := public.fn_creer_compte('commercial', 'Abdoulaye Issa', v_mot_de_passe, null, '90 00 00 01', 'fr', null,
+    (select id from public.zones where nom = 'Niamey I'), v_sup, false);
+  -- Mot de passe encore provisoire : à changer à la première connexion.
+  v_c2 := public.fn_creer_compte('commercial', 'Fatouma Abdou', v_mot_de_passe, null, '90 00 00 02', 'ha', null,
+    (select id from public.zones where nom = 'Mirriah'), v_sup, true);
+  v_c3 := public.fn_creer_compte('commercial', 'Salissou Maman', v_mot_de_passe, null, '90 00 00 03', 'ha', null,
+    (select id from public.zones where nom = 'Madarounfa'), v_sup, false);
+  v_c4 := public.fn_creer_compte('commercial', 'Hamsatou Idrissa', v_mot_de_passe, null, '90 00 00 04', 'dje', null,
+    (select id from public.zones where nom = 'Dosso' and niveau = 'departement'), v_admin, false);
+  v_c5 := public.fn_creer_compte('commercial', 'Moctar Alassane', v_mot_de_passe, null, '90 00 00 05', 'fr', null,
+    (select id from public.zones where nom = 'Tahoua' and niveau = 'departement'), v_sup, false);
+
+  -- ---------------------------------------- un peu de matière pour la démo
+  insert into public.categories_produit (id, nom) values (v_categorie, 'Engrais');
+  insert into public.produits (id, code, nom, categorie_id, unite, prix_base, suivi_par_lot) values
+    (v_npk, 'NPK-50', 'NPK 15-15-15 sac 50 kg', v_categorie, 'sac', 18500, false),
+    (v_uree, 'UREE-50', 'Urée 46 % sac 50 kg', v_categorie, 'sac', 17000, false);
+  insert into public.entrepots (id, nom, latitude, longitude) values (v_entrepot, 'Entrepôt central Niamey', 13.4985, 2.1105);
+
+  -- Enregistrés le mois dernier, sauf le kiosque Wadata, recruté aujourd'hui
+  -- pendant une visite, et une boutique encore sans position GPS.
+  insert into public.revendeurs (id, nom, telephone, zone_id, commercial_id, cree_par, plafond_credit, delai_paiement_jours, latitude, longitude, created_at) values
+    (v_r1, 'Boutique Alhéri', '96 11 00 01', (select id from public.zones where nom = 'Niamey I'), v_c1, v_c1, 500000, 30, 13.5247, 2.1098, now() - interval '40 days'),
+    (v_r2, 'Kiosque Wadata', '96 11 00 02', (select id from public.zones where nom = 'Niamey II'), v_c1, v_c1, 200000, 15, 13.5196, 2.1312, v_t1 + interval '110 minutes'),
+    (v_r3, 'Agro Service Lazaret', '96 11 00 03', (select id from public.zones where nom = 'Niamey III'), v_c1, v_sup, 300000, 30, 13.5489, 2.1203, now() - interval '40 days'),
+    (v_r4, 'Dépôt Zinder Centre', '96 11 00 04', (select id from public.zones where nom = 'Mirriah'), v_c2, v_sup, 250000, 30, 13.8069, 8.9881, now() - interval '40 days'),
+    (v_r5, 'Dépôt Madarounfa Centre', '96 11 00 05', (select id from public.zones where nom = 'Madarounfa'), v_c3, v_c3, 300000, 30, 13.3067, 7.1561, now() - interval '40 days'),
+    (v_r6, 'Boutique Tessaoua Agri', '96 11 00 06', (select id from public.zones where nom = 'Tessaoua'), v_c3, v_sup, 150000, 15, 13.7574, 7.9874, now() - interval '40 days'),
+    (v_r7, 'Magasin Dosso Marché', '96 11 00 07', (select id from public.zones where nom = 'Dosso' and niveau = 'departement'), v_c4, v_sup, 200000, 30, 13.0490, 3.1937, now() - interval '40 days'),
+    (v_r8, 'Boutique Gaya Fleuve', '96 11 00 08', (select id from public.zones where nom = 'Gaya'), v_c4, v_sup, 100000, 15, 11.8841, 3.4491, now() - interval '40 days'),
+    (v_r9, 'Boutique Mirriah Marché', '96 11 00 09', (select id from public.zones where nom = 'Mirriah'), v_c2, v_sup, 100000, 15, null, null, now() - interval '20 days');
+
+  -- Gérants, types et niveaux variés, comme dans la réalité.
+  update public.revendeurs set nom_gerant = 'Hamani Moussa', niveau = 'premium' where id = v_r1;
+  update public.revendeurs set nom_gerant = 'Rakia Oumarou', type_pdv = 'kiosque' where id = v_r2;
+  update public.revendeurs set nom_gerant = 'Ali Garba', niveau = 'actif', type_pdv = 'demi_grossiste' where id = v_r3;
+  update public.revendeurs set nom_gerant = 'Sani Maazou', niveau = 'actif', type_pdv = 'grossiste' where id = v_r4;
+  update public.revendeurs set nom_gerant = 'Habsou Issoufou', niveau = 'actif', type_pdv = 'demi_grossiste' where id = v_r5;
+  update public.revendeurs set nom_gerant = 'Idi Mamane', type_pdv = 'boutique' where id = v_r6;
+  update public.revendeurs set nom_gerant = 'Zara Hassane', type_pdv = 'etal_marche' where id = v_r7;
+  update public.revendeurs set nom_gerant = 'Boubacar Djibo', type_pdv = 'cooperative' where id = v_r8;
+  update public.revendeurs set nom_gerant = 'Hadiza Sani', adresse = 'Grand marché, rangée des céréales' where id = v_r9;
+
+  -- Stock : réception au central, puis chargement de deux commerciaux.
+  insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, effectue_par) values
+    ('reception', v_npk, 500, null, v_entrepot, v_sup),
+    ('reception', v_uree, 300, null, v_entrepot, v_sup),
+    ('chargement', v_npk, 40, v_entrepot, v_c1, v_sup),
+    ('chargement', v_uree, 20, v_entrepot, v_c1, v_sup),
+    ('chargement', v_npk, 25, v_entrepot, v_c4, v_sup);
+
+  -- ------------------------------------------------- suivi du terrain
+  -- Les positions et les visites ont lieu pendant une journée de travail :
+  -- chaque journée est créée avant ses positions et ses visites.
+
+  -- Fatouma (C02), avant-hier à Zinder : une visite sans résultat.
+  insert into public.journees_agent (agent_id, jour, debut_le, debut_latitude, debut_longitude, fin_le, fin_latitude, fin_longitude) values
+    (v_c2, v_avant_hier, (v_avant_hier + time '08:30') at time zone 'Africa/Niamey', 13.8000, 8.9800,
+     (v_avant_hier + time '12:00') at time zone 'Africa/Niamey', 13.8010, 8.9810);
+  insert into public.positions_gps (agent_id, evenement, latitude, longitude, precision_gps_m, batterie_pct, capture_le) values
+    (v_c2, 'debut_journee', 13.8000, 8.9800, 9, 88, (v_avant_hier + time '08:30') at time zone 'Africa/Niamey'),
+    (v_c2, 'arrivee_pdv', 13.8071, 8.9884, 7, 85, (v_avant_hier + time '09:15') at time zone 'Africa/Niamey'),
+    (v_c2, 'intervalle', 13.8150, 8.9700, 14, 80, (v_avant_hier + time '10:30') at time zone 'Africa/Niamey'),
+    (v_c2, 'fin_journee', 13.8010, 8.9810, 10, 74, (v_avant_hier + time '12:00') at time zone 'Africa/Niamey');
+  insert into public.visites (revendeur_id, agent_id, objet, arrivee_le, depart_le, latitude, longitude, precision_gps_m, motif_sans_resultat, notes) values
+    (v_r4, v_c2, 'recouvrement', (v_avant_hier + time '09:15') at time zone 'Africa/Niamey', (v_avant_hier + time '09:40') at time zone 'Africa/Niamey',
+     13.8071, 8.9884, 7, 'pas_argent', 'Paiement promis après la vente du mil.');
+
+  -- Abdoulaye (C01), hier à Niamey : une visite sans résultat, un relevé de stock.
+  insert into public.journees_agent (agent_id, jour, debut_le, debut_latitude, debut_longitude, fin_le, fin_latitude, fin_longitude) values
+    (v_c1, v_hier, (v_hier + time '08:00') at time zone 'Africa/Niamey', 13.5130, 2.1180,
+     (v_hier + time '17:10') at time zone 'Africa/Niamey', 13.5131, 2.1181);
+  insert into public.positions_gps (agent_id, evenement, latitude, longitude, precision_gps_m, batterie_pct, capture_le) values
+    (v_c1, 'debut_journee', 13.5130, 2.1180, 8, 95, (v_hier + time '08:00') at time zone 'Africa/Niamey'),
+    (v_c1, 'intervalle', 13.5190, 2.1130, 12, 93, (v_hier + time '08:30') at time zone 'Africa/Niamey'),
+    (v_c1, 'arrivee_pdv', 13.5246, 2.1097, 6, 91, (v_hier + time '09:10') at time zone 'Africa/Niamey'),
+    (v_c1, 'intervalle', 13.5300, 2.1200, 15, 86, (v_hier + time '10:30') at time zone 'Africa/Niamey'),
+    (v_c1, 'arrivee_pdv', 13.5488, 2.1201, 7, 82, (v_hier + time '11:20') at time zone 'Africa/Niamey'),
+    (v_c1, 'intervalle', 13.5260, 2.1150, 10, 70, (v_hier + time '14:00') at time zone 'Africa/Niamey'),
+    (v_c1, 'fin_journee', 13.5131, 2.1181, 9, 61, (v_hier + time '17:10') at time zone 'Africa/Niamey');
+  insert into public.visites (revendeur_id, agent_id, objet, arrivee_le, depart_le, latitude, longitude, precision_gps_m, motif_sans_resultat, notes) values
+    (v_r1, v_c1, 'commande', (v_hier + time '09:10') at time zone 'Africa/Niamey', (v_hier + time '09:25') at time zone 'Africa/Niamey',
+     13.5246, 2.1097, 6, 'stock_suffisant', 'Il reste 12 sacs de NPK ; repasser la semaine prochaine.');
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, latitude, longitude, precision_gps_m) values
+    (v_v_hier, v_r3, v_c1, 'suivi', (v_hier + time '11:20') at time zone 'Africa/Niamey', 13.5488, 2.1201, 7);
+  insert into public.releves_stock (id, revendeur_id, agent_id, visite_id, releve_le) values
+    (v_releve, v_r3, v_c1, v_v_hier, (v_hier + time '11:35') at time zone 'Africa/Niamey');
+  insert into public.releve_stock_lignes (releve_id, produit_id, quantite) values (v_releve, v_npk, 8), (v_releve, v_uree, 3);
+  update public.visites set depart_le = (v_hier + time '11:50') at time zone 'Africa/Niamey' where id = v_v_hier;
+
+  -- Abdoulaye (C01), aujourd'hui : journée en cours, trois visites dont une
+  -- pointée trop loin du point de vente (alerte pour le siège).
+  insert into public.journees_agent (agent_id, debut_le, debut_latitude, debut_longitude) values (v_c1, v_t1, 13.5130, 2.1180);
+  insert into public.positions_gps (agent_id, evenement, latitude, longitude, precision_gps_m, batterie_pct, capture_le) values
+    (v_c1, 'debut_journee', 13.5130, 2.1180, 8, 92, v_t1),
+    (v_c1, 'intervalle', 13.5180, 2.1140, 11, 90, v_t1 + interval '15 minutes'),
+    (v_c1, 'arrivee_pdv', 13.5249, 2.1101, 6, 88, v_t1 + interval '40 minutes'),
+    (v_c1, 'vente', 13.5248, 2.1100, 6, 87, v_t1 + interval '55 minutes'),
+    (v_c1, 'paiement', 13.5248, 2.1100, 7, 87, v_t1 + interval '60 minutes'),
+    (v_c1, 'intervalle', 13.5225, 2.1210, 14, 84, v_t1 + interval '80 minutes'),
+    (v_c1, 'arrivee_pdv', 13.5197, 2.1313, 5, 82, v_t1 + interval '105 minutes'),
+    (v_c1, 'intervalle', 13.5300, 2.1250, 12, 78, v_t1 + interval '150 minutes'),
+    (v_c1, 'arrivee_pdv', 13.5450, 2.1180, 9, 74, v_t1 + interval '190 minutes'),
+    (v_c1, 'intervalle', 13.5380, 2.1230, 13, 71, v_t1 + interval '225 minutes'),
+    (v_c1, 'intervalle', 13.5350, 2.1210, 11, 69, now() - interval '50 minutes'),
+    (v_c1, 'intervalle', 13.5330, 2.1190, 10, 66, now() - interval '20 minutes');
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, latitude, longitude, precision_gps_m) values
+    (v_visite, v_r1, v_c1, 'commande', v_t1 + interval '40 minutes', 13.5249, 2.1101, 6);
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, depart_le, latitude, longitude, precision_gps_m, notes) values
+    (v_v2, v_r2, v_c1, 'prospection', v_t1 + interval '105 minutes', v_t1 + interval '125 minutes', 13.5197, 2.1313, 5,
+     'Nouveau kiosque : première commande prévue la semaine prochaine.');
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, depart_le, latitude, longitude, precision_gps_m,
+                              justification, photo_url, motif_sans_resultat, notes) values
+    (v_v3, v_r3, v_c1, 'recouvrement', v_t1 + interval '190 minutes', v_t1 + interval '210 minutes', 13.5450, 2.1180, 9,
+     'La rue du marché était fermée, j''ai attendu au carrefour.', '/demo/photo-boutique.svg', 'gerant_absent', 'Le gérant revient demain.');
+
+  -- Salissou (C03), aujourd'hui : journée terminée, de Madarounfa à Tessaoua,
+  -- avec une visite sans GPS (alerte pour le siège).
+  insert into public.journees_agent (agent_id, debut_le, debut_latitude, debut_longitude, fin_le, fin_latitude, fin_longitude) values
+    (v_c3, v_t3, 13.3100, 7.1500, now() - interval '90 minutes', 13.7560, 7.9850);
+  insert into public.positions_gps (agent_id, evenement, latitude, longitude, precision_gps_m, batterie_pct, capture_le) values
+    (v_c3, 'debut_journee', 13.3100, 7.1500, 10, 97, v_t3),
+    (v_c3, 'arrivee_pdv', 13.3069, 7.1563, 6, 95, v_t3 + interval '60 minutes'),
+    (v_c3, 'vente', 13.3068, 7.1562, 6, 94, v_t3 + interval '75 minutes'),
+    (v_c3, 'intervalle', 13.4200, 7.4000, 25, 90, v_t3 + interval '120 minutes'),
+    (v_c3, 'intervalle', 13.6000, 7.7500, 30, 85, v_t3 + interval '165 minutes'),
+    (v_c3, 'fin_journee', 13.7560, 7.9850, 12, 71, now() - interval '90 minutes');
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, latitude, longitude, precision_gps_m) values
+    (v_v4, v_r5, v_c3, 'commande', v_t3 + interval '60 minutes', 13.3069, 7.1563, 6);
+  insert into public.visites (id, revendeur_id, agent_id, objet, arrivee_le, depart_le, justification, photo_url, motif_sans_resultat, notes) values
+    (v_v5, v_r6, v_c3, 'suivi', now() - interval '150 minutes', now() - interval '130 minutes',
+     'Le GPS du téléphone ne trouvait pas de signal.', '/demo/photo-boutique.svg', 'refus', 'Le gérant préfère attendre la fin des récoltes.');
+
+  -- Commandes : les totaux sont calculés par la base à partir des lignes.
+  insert into public.commandes (id, numero, revendeur_id, agent_id, visite_id, date_commande, saisie_le, latitude, longitude) values
+    (v_cmd1, 'C01-' || v_annee || '-00001', v_r1, v_c1, v_visite, v_jour, v_t1 + interval '55 minutes', 13.5248, 2.1100),
+    (v_cmd2, 'C01-' || v_annee || '-00002', v_r3, v_c1, null, greatest(v_mois, v_jour - 3),
+     (greatest(v_mois, v_jour - 3) + time '10:00') at time zone 'Africa/Niamey', null, null),
+    (v_cmd3, 'C03-' || v_annee || '-00001', v_r5, v_c3, v_v4, v_jour, v_t3 + interval '75 minutes', 13.3068, 7.1562);
+  insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values
+    (v_cmd1, v_npk, 20, 18500), (v_cmd1, v_uree, 10, 17000),
+    (v_cmd2, v_npk, 15, 18500),
+    (v_cmd3, v_uree, 12, 17000);
+
+  -- Espèces encaissées, pas encore reversées au siège.
+  insert into public.paiements (revendeur_id, montant, mode_code, encaisse_par, encaisse_le, visite_id, latitude, longitude) values
+    (v_r1, 100000, 'especes', v_c1, v_t1 + interval '60 minutes', v_visite, 13.5248, 2.1100),
+    (v_r7, 35000, 'especes', v_c4, now(), null, null, null);
+
+  -- Une facture en retard (Dosso) et un revendeur suspendu (Gaya) : toutes
+  -- les couleurs de la carte sont représentées.
+  insert into public.commandes (id, numero, revendeur_id, agent_id, date_commande, date_echeance, saisie_le) values
+    (v_cmd4, 'C04-' || to_char(v_jour - 45, 'YYYY') || '-00001', v_r7, v_c4, v_jour - 45, v_jour - 15,
+     (v_jour - 45 + time '10:00') at time zone 'Africa/Niamey');
+  insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values (v_cmd4, v_npk, 5, 18500);
+  update public.revendeurs set statut = 'suspendu' where id = v_r8;
+
+  -- Les visites avec commande ou encaissement se terminent après ceux-ci.
+  update public.visites set depart_le = v_t1 + interval '65 minutes' where id = v_visite;
+  update public.visites set depart_le = v_t3 + interval '90 minutes' where id = v_v4;
+
+  -- Objectifs du mois.
+  insert into public.objectifs_commerciaux (commercial_id, mois, chiffre_affaires, visites, nouveaux_revendeurs, fixe_par) values
+    (v_c1, v_mois, 1500000, 60, 5, v_sup),
+    (v_c3, v_mois, 1000000, 50, 4, v_sup);
+
+  -- Un commercial désactivé (avec du stock, des espèces et des revendeurs
+  -- encore à son nom) et un autre à la corbeille.
+  update public.profiles set actif = false where id = v_c4;
+  update public.profiles set actif = false, deleted_at = now() where id = v_c5;
+end $$;

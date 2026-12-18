@@ -1,0 +1,1028 @@
+{
+  "common": {
+    "home": "Accueil",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "saveChanges": "Enregistrer",
+    "viewMore": "Voir plus",
+    "delete": "Supprimer",
+    "filter": "Filtrer",
+    "seeAll": "Tout voir",
+    "confirm": "Confirmer",
+    "cancel": "Annuler",
+    "loading": "Chargement…",
+    "toggleTheme": "Passer du thème clair au thème sombre",
+    "retry": "Réessayer",
+    "loadFailed": "Les données n’ont pas pu être chargées. Vérifiez votre connexion internet.",
+    "actions": "Actions"
+  },
+  "app": {
+    "name": "Makisha",
+    "tagline": "Gestion commerciale et suivi du terrain"
+  },
+  "roles": {
+    "administrateur": "Administrateur",
+    "superviseur": "Superviseur",
+    "commercial": "Commercial",
+    "revendeur": "Revendeur"
+  },
+  "sidebar": {
+    "groups": {
+      "pilotage": "Pilotage",
+      "terrain": "Terrain",
+      "gestion": "Gestion",
+      "administration": "Administration"
+    },
+    "badges": {
+      "new": "nouveau",
+      "pro": "pro"
+    },
+    "items": {
+      "vueEnsemble": "Vue d’ensemble",
+      "carte": "Carte",
+      "alertes": "Alertes",
+      "commerciaux": "Commerciaux",
+      "revendeurs": "Revendeurs",
+      "tournees": "Tournées et livraisons",
+      "ventes": "Ventes",
+      "commandes": "Commandes",
+      "catalogue": "Catalogue et prix",
+      "promotions": "Promotions",
+      "stock": "Stock",
+      "stockEtat": "État des stocks",
+      "stockMouvements": "Mouvements",
+      "stockLots": "Lots et péremption",
+      "entrepots": "Entrepôts",
+      "finance": "Finance",
+      "paiements": "Paiements",
+      "creances": "Créances",
+      "relances": "Relances",
+      "rapports": "Rapports",
+      "utilisateurs": "Utilisateurs",
+      "zones": "Zones",
+      "modesPaiement": "Modes de paiement",
+      "reglages": "Réglages",
+      "journal": "Journal d’activité",
+      "corbeille": "Corbeille"
+    }
+  },
+  "header": {
+    "toggleSidebar": "Ouvrir ou fermer le menu",
+    "toggleOptions": "Afficher les options",
+    "notifications": {
+      "title": "Alertes",
+      "open": "Ouvrir les alertes",
+      "close": "Fermer les alertes",
+      "empty": "Aucune alerte pour le moment.",
+      "viewAll": "Voir toutes les alertes"
+    }
+  },
+  "userDropdown": {
+    "profile": "Mon profil",
+    "signOut": "Déconnexion"
+  },
+  "auth": {
+    "signIn": {
+      "title": "Connexion",
+      "description": "Entrez votre e-mail et votre mot de passe pour ouvrir le tableau de bord.",
+      "email": "E-mail",
+      "emailPlaceholder": "nom@entreprise.com",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "Votre mot de passe",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe",
+      "forgotPassword": "Mot de passe oublié ?",
+      "submit": "Se connecter",
+      "submitting": "Connexion…",
+      "notice": "Accès réservé au siège. Les comptes sont créés par l’administrateur."
+    },
+    "validation": {
+      "emailRequired": "L’e-mail est obligatoire",
+      "emailInvalid": "Cet e-mail n’est pas valide",
+      "passwordRequired": "Le mot de passe est obligatoire",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères",
+      "passwordMismatch": "Les deux mots de passe ne sont pas identiques"
+    },
+    "errors": {
+      "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "notAllowed": "Le tableau de bord est réservé au siège. Les commerciaux utilisent l’application mobile.",
+      "inactive": "Ce compte est désactivé. Contactez votre administrateur.",
+      "idle": "Vous avez été déconnecté après une période d’inactivité.",
+      "tooManyAttempts": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+      "unavailable": "Connexion au serveur impossible. Vérifiez votre connexion internet puis réessayez."
+    },
+    "resetPassword": {
+      "title": "Mot de passe oublié",
+      "description": "Entrez l’e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "submitting": "Envoi…",
+      "sent": "Si un compte existe pour cet e-mail, un lien vient d’être envoyé. Pensez à regarder dans les courriers indésirables.",
+      "backToSignIn": "Retour à la connexion"
+    },
+    "updatePassword": {
+      "title": "Nouveau mot de passe",
+      "description": "Choisissez un mot de passe d’au moins {min} caractères.",
+      "password": "Nouveau mot de passe",
+      "confirm": "Confirmer le mot de passe",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…",
+      "invalidLink": "Ce lien n’est plus valable. Demandez-en un nouveau.",
+      "requestNew": "Demander un nouveau lien",
+      "samePassword": "Le nouveau mot de passe doit être différent de l’ancien.",
+      "failed": "Le mot de passe n’a pas pu être enregistré. Réessayez.",
+      "success": "Votre mot de passe a été modifié.",
+      "continue": "Continuer",
+      "backToDashboard": "Retour au tableau de bord",
+      "provisionalDescription": "Votre mot de passe actuel est provisoire. Choisissez le vôtre, d’au moins {min} caractères, pour continuer."
+    }
+  },
+  "home": {
+    "title": "Vue d’ensemble",
+    "welcome": "Bienvenue, {name}",
+    "intro": "Vous êtes connecté au tableau de bord Makisha avec le rôle {role}.",
+    "soon": "Les chiffres clés de la journée (ventes, visites, encaissements, alertes) s’afficheront ici. Ils seront ajoutés au module {module}, quand les autres modules fourniront les données."
+  },
+  "profile": {
+    "title": "Mon profil",
+    "information": "Mes informations",
+    "name": "Nom",
+    "role": "Rôle",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "notProvided": "Non renseigné",
+    "security": "Sécurité",
+    "securityHint": "Choisissez un mot de passe que vous n’utilisez nulle part ailleurs.",
+    "changePassword": "Changer mon mot de passe"
+  },
+  "comingSoon": {
+    "badge": "Bientôt disponible",
+    "message": "Cette page sera construite au module {module}."
+  },
+  "accessDenied": {
+    "title": "Accès réservé",
+    "message": "Cette page est réservée à l’administrateur."
+  },
+  "notFound": {
+    "error": "ERREUR",
+    "message": "Cette page est introuvable.",
+    "backHome": "Retour à l’accueil"
+  },
+  "pagination": {
+    "range": "{from} à {to} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {page} sur {count}"
+  },
+  "comptes": {
+    "failed": "L’action n’a pas pu être faite. Vérifiez votre connexion internet puis réessayez.",
+    "status": {
+      "actif": "Actif",
+      "inactif": "Désactivé",
+      "archive": "À la corbeille",
+      "provisoire": "Mot de passe provisoire"
+    },
+    "langues": {
+      "fr": "Français",
+      "ha": "Haoussa",
+      "dje": "Zarma"
+    },
+    "actions": {
+      "menu": "Actions pour {name}",
+      "view": "Voir la fiche",
+      "edit": "Modifier",
+      "objectives": "Fixer les objectifs",
+      "reassign": "Réattribuer le portefeuille",
+      "resetPassword": "Réinitialiser le mot de passe",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "archive": "Mettre à la corbeille",
+      "restore": "Restaurer"
+    },
+    "form": {
+      "createTitle": "Nouveau compte",
+      "createCommercial": "Nouveau commercial",
+      "editTitle": "Modifier le compte",
+      "commercialHint": "Le commercial se connecte à l’application mobile avec son numéro de téléphone.",
+      "siegeHint": "Cette personne se connecte au tableau de bord avec son e-mail.",
+      "role": "Rôle",
+      "roleChangeHint": "Après un changement de rôle, la personne est déconnectée et doit se reconnecter.",
+      "name": "Nom complet",
+      "namePlaceholder": "Prénom et nom",
+      "email": "E-mail",
+      "emailPlaceholder": "nom@entreprise.com",
+      "emailHint": "Sert d’identifiant pour se connecter.",
+      "phone": "Téléphone",
+      "phoneOptional": "Téléphone (facultatif)",
+      "phonePlaceholder": "90 12 34 56",
+      "phoneHint": "Sert d’identifiant pour se connecter.",
+      "code": "Code agent",
+      "codeHint": "Laissez vide pour prendre le code suivant.",
+      "region": "Région",
+      "noRegion": "Aucune région",
+      "zone": "Zone",
+      "wholeRegion": "Toute la région",
+      "supervisor": "Superviseur",
+      "noSupervisor": "Aucun superviseur",
+      "language": "Langue",
+      "languageHint": "Langue de l’application mobile.",
+      "password": "Mot de passe provisoire",
+      "passwordHint": "À remettre à la personne. Elle devra le changer à sa première connexion.",
+      "generate": "Générer",
+      "create": "Créer le compte",
+      "createdTitle": "Compte créé",
+      "createdCommercial": "Remettez ces identifiants au commercial. Il choisira son propre mot de passe à sa première connexion.",
+      "createdSiege": "Remettez ces identifiants à la personne. Elle choisira son propre mot de passe à sa première connexion.",
+      "done": "Terminé"
+    },
+    "validation": {
+      "nameRequired": "Le nom est obligatoire",
+      "nameTooShort": "Le nom doit contenir au moins 2 caractères",
+      "phoneRequired": "Le téléphone est obligatoire",
+      "phoneInvalid": "Entrez un numéro à 8 chiffres, par exemple 90 12 34 56",
+      "codeInvalid": "Le code contient 2 à 8 lettres ou chiffres, sans espace",
+      "emailRequired": "L’e-mail est obligatoire",
+      "emailInvalid": "Cet e-mail n’est pas valide",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères",
+      "passwordTooLong": "Le mot de passe ne doit pas dépasser {max} caractères"
+    },
+    "credentials": {
+      "login": "Identifiant",
+      "password": "Mot de passe provisoire",
+      "copy": "Copier",
+      "copied": "Copié",
+      "hint": "Notez-le maintenant : il ne sera plus affiché."
+    },
+    "password": {
+      "title": "Réinitialiser le mot de passe",
+      "description": "{name} devra utiliser ce mot de passe provisoire, puis le changer à la prochaine connexion. Ses sessions ouvertes seront fermées.",
+      "label": "Nouveau mot de passe provisoire",
+      "generate": "Générer",
+      "submit": "Réinitialiser",
+      "doneTitle": "Mot de passe réinitialisé",
+      "doneDescription": "Remettez ces identifiants à {name}.",
+      "done": "Terminé"
+    },
+    "statut": {
+      "deactivateTitle": "Désactiver {name} ?",
+      "deactivateDescription": "L’accès est coupé tout de suite. Rien n’est effacé : vous pourrez réactiver ce compte plus tard.",
+      "deactivate": "Désactiver",
+      "reactivateTitle": "Réactiver {name} ?",
+      "reactivateDescription": "La personne pourra de nouveau se connecter avec ses identifiants.",
+      "reactivate": "Réactiver",
+      "reminder": "À régler avant son départ",
+      "stock": "Stock embarqué non rendu",
+      "stockValue": "{quantite, plural, =0 {Aucun} one {# unité} other {# unités}}",
+      "cash": "Espèces non reversées",
+      "resellers": "Revendeurs à réattribuer"
+    },
+    "corbeille": {
+      "archiveTitle": "Mettre {name} à la corbeille ?",
+      "archiveDescription": "Le compte est désactivé et retiré des listes. Son historique est conservé et vous pourrez le restaurer.",
+      "archive": "Mettre à la corbeille",
+      "restoreTitle": "Restaurer {name} ?",
+      "restoreDescription": "Le compte revient dans les listes, désactivé. Réactivez-le ensuite pour lui redonner l’accès.",
+      "restore": "Restaurer"
+    }
+  },
+  "commerciaux": {
+    "title": "Commerciaux",
+    "add": "Ajouter un commercial",
+    "export": "Exporter",
+    "search": "Rechercher un nom, un code, un téléphone",
+    "trash": "Corbeille",
+    "trashNotice": "Vous regardez la corbeille : les commerciaux supprimés, que l’on peut restaurer.",
+    "leaveTrash": "Revenir à la liste",
+    "empty": "Aucun commercial ne correspond à votre recherche.",
+    "emptyAll": "Aucun commercial pour le moment.",
+    "emptyTrash": "La corbeille est vide.",
+    "never": "Jamais",
+    "noObjective": "Non fixé",
+    "noZone": "Aucune zone",
+    "noSupervisor": "Aucun",
+    "sortBy": "Trier par : {column}",
+    "stats": {
+      "active": "Commerciaux actifs",
+      "activeOf": "sur {total}",
+      "inDay": "Journées en cours",
+      "caDay": "CA du jour",
+      "caMonth": "CA du mois"
+    },
+    "filters": {
+      "region": "Région",
+      "allRegions": "Toutes les régions",
+      "supervisor": "Superviseur",
+      "allSupervisors": "Tous les superviseurs",
+      "noSupervisor": "Sans superviseur",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "active": "Actifs",
+      "inactive": "Désactivés",
+      "inDay": "Journée en cours"
+    },
+    "columns": {
+      "commercial": "Commercial",
+      "phone": "Téléphone",
+      "zone": "Zone",
+      "supervisor": "Superviseur",
+      "status": "Statut",
+      "day": "Journée",
+      "lastActivity": "Dernière activité",
+      "caMonth": "CA du mois",
+      "objective": "Objectif"
+    },
+    "day": {
+      "running": "En cours depuis {time}",
+      "notStarted": "Pas commencée"
+    },
+    "csv": {
+      "file": "commerciaux",
+      "code": "Code",
+      "name": "Nom",
+      "phone": "Téléphone",
+      "zone": "Zone",
+      "region": "Région",
+      "supervisor": "Superviseur",
+      "status": "Statut",
+      "day": "Journée en cours",
+      "lastActivity": "Dernière activité",
+      "caMonth": "CA du mois (FCFA)",
+      "objective": "Objectif de CA (FCFA)",
+      "progress": "Avancement (%)",
+      "visits": "Visites du mois",
+      "newResellers": "Nouveaux revendeurs du mois",
+      "resellers": "Revendeurs suivis",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "objectifs": {
+      "title": "Objectifs de {name}",
+      "description": "Ce que ce commercial doit atteindre dans le mois. Vous pouvez les modifier à tout moment.",
+      "month": "Mois",
+      "ca": "Chiffre d’affaires à réaliser (FCFA)",
+      "visits": "Visites à faire",
+      "newResellers": "Nouveaux revendeurs",
+      "done": "Réalisé ce mois-ci : {value}",
+      "invalid": "Entrez un nombre entier, sans virgule",
+      "tooLarge": "Ce nombre est trop grand",
+      "save": "Enregistrer les objectifs"
+    },
+    "reattribution": {
+      "title": "Réattribuer le portefeuille",
+      "description": "Confiez à un autre commercial tout ou partie des revendeurs de {name}.",
+      "target": "Nouveau commercial",
+      "targetPlaceholder": "Choisir un commercial",
+      "noTarget": "Il n’y a aucun autre commercial actif à qui confier ces revendeurs.",
+      "resellers": "Revendeurs à confier",
+      "selectAll": "Tout sélectionner",
+      "selected": "{count} sur {total}",
+      "empty": "Ce commercial n’a aucun revendeur dans son portefeuille.",
+      "due": "Doit {amount}",
+      "submit": "{count, plural, =0 {Réattribuer} one {Réattribuer # revendeur} other {Réattribuer # revendeurs}}"
+    },
+    "fiche": {
+      "back": "Tous les commerciaux",
+      "notFound": "Ce commercial est introuvable.",
+      "code": "Code agent",
+      "phone": "Téléphone",
+      "zone": "Zone",
+      "supervisor": "Superviseur",
+      "language": "Langue",
+      "createdAt": "Compte créé le",
+      "lastActivity": "Dernière activité",
+      "tabs": {
+        "resume": "Résumé",
+        "journees": "Journées",
+        "visites": "Visites",
+        "commandes": "Commandes",
+        "paiements": "Paiements",
+        "stock": "Stock embarqué",
+        "portefeuille": "Portefeuille",
+        "tournees": "Tournées"
+      },
+      "soon": "Cet onglet sera rempli au module {module}.",
+      "soonDetails": {
+        "commandes": "Les commandes prises par ce commercial, avec leur état.",
+        "paiements": "Les encaissements faits par ce commercial et ses reversements au siège.",
+        "stock": "Les produits que ce commercial transporte, lot par lot.",
+        "tournees": "Les tournées préparées pour ce commercial et leur avancement."
+      },
+      "stats": {
+        "caDay": "CA du jour",
+        "caMonth": "CA du mois",
+        "orders": "Commandes du mois",
+        "visits": "Visites du mois",
+        "visitsWithOrder": "dont {count} avec commande",
+        "newResellers": "Nouveaux revendeurs",
+        "collected": "Encaissements du mois"
+      },
+      "objectives": {
+        "title": "Objectifs de {month}",
+        "none": "Aucun objectif n’est fixé pour ce mois.",
+        "set": "Fixer les objectifs",
+        "edit": "Modifier",
+        "ca": "Chiffre d’affaires",
+        "visits": "Visites",
+        "newResellers": "Nouveaux revendeurs",
+        "of": "{done} sur {target}",
+        "noTarget": "{done} · pas d’objectif"
+      },
+      "watch": {
+        "title": "À surveiller",
+        "stock": "Stock embarqué",
+        "stockValue": "{quantite, plural, =0 {Aucun} one {# unité} other {# unités}}",
+        "cash": "Espèces à reverser",
+        "debts": "Créances du portefeuille",
+        "resellers": "Revendeurs suivis"
+      },
+      "portfolio": {
+        "count": "{count, plural, =0 {Aucun revendeur} one {# revendeur} other {# revendeurs}}",
+        "reassign": "Réattribuer",
+        "empty": "Aucun revendeur n’est confié à ce commercial.",
+        "reseller": "Revendeur",
+        "manager": "Gérant",
+        "phone": "Téléphone",
+        "zone": "Zone",
+        "status": "Statut",
+        "due": "Reste dû",
+        "late": "En retard"
+      },
+      "resellerStatus": {
+        "actif": "Actif",
+        "inactif": "Inactif",
+        "suspendu": "Suspendu"
+      },
+      "journees": {
+        "count": "{count, plural, one {# journée} other {# journées}}",
+        "empty": "Aucune journée enregistrée. Le commercial démarre et termine ses journées depuis l’application mobile.",
+        "horaires": "{debut} – {fin}",
+        "enCoursDepuis": "En cours depuis {heure}",
+        "resume": "{visites, plural, =0 {Aucune visite} one {# visite} other {# visites}} · {km}",
+        "trajet": "Trajet de la journée",
+        "trajetDetail": "{positions, plural, one {# position} other {# positions}} · {km} à vol d’oiseau",
+        "aucunePosition": "Aucune position enregistrée pour cette journée.",
+        "depart": "Début de la journée",
+        "fin": "Fin de la journée",
+        "dernierePosition": "Dernière position",
+        "fil": "Fil d’activité",
+        "bilan": {
+          "title": "Bilan de la journée",
+          "pdfSoon": "Export PDF : module 10",
+          "heures": "Heures de travail",
+          "enCours": "En cours depuis {heure}",
+          "horaires": "De {debut} à {fin}",
+          "visites": "Visites",
+          "confirmees": "{confirmees, plural, =0 {aucune confirmée} one {# confirmée} other {# confirmées}} · {nonConfirmees, plural, =0 {aucune non confirmée} one {# non confirmée} other {# non confirmées}}",
+          "sansResultat": "Visites sans résultat",
+          "commandes": "Commandes",
+          "nbCommandes": "{count, plural, =0 {Aucune commande} one {# commande} other {# commandes}}",
+          "encaissements": "Encaissements",
+          "livraisons": "Livraisons",
+          "nouveauxRevendeurs": "Nouveaux revendeurs",
+          "arrets": "Arrêts de tournée",
+          "arretsValeur": "{faits, plural, one {# fait} other {# faits}} · {sautes, plural, one {# sauté} other {# sautés}}",
+          "distance": "Distance parcourue",
+          "volOiseau": "à vol d’oiseau entre les positions"
+        }
+      }
+    }
+  },
+  "utilisateurs": {
+    "title": "Utilisateurs",
+    "add": "Ajouter un compte",
+    "search": "Rechercher un nom, un e-mail, un téléphone",
+    "trash": "Corbeille",
+    "trashNotice": "Vous regardez la corbeille : les comptes supprimés, que l’on peut restaurer.",
+    "leaveTrash": "Revenir à la liste",
+    "you": "Vous",
+    "empty": "Aucun compte ne correspond à votre recherche.",
+    "emptyTrash": "La corbeille est vide.",
+    "filters": {
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "active": "Actifs",
+      "inactive": "Désactivés"
+    },
+    "columns": {
+      "account": "Compte",
+      "role": "Rôle",
+      "login": "Identifiant",
+      "status": "Statut",
+      "createdAt": "Créé le"
+    }
+  },
+  "pages": {
+    "carte": "Position des commerciaux, revendeurs visités et trajets de la journée sur la carte du Niger.",
+    "alertes": "Tout ce qui demande votre attention : passages non confirmés, ruptures de stock, crédits dépassés, retards de paiement.",
+    "commerciaux": "Ajouter, modifier ou désactiver un commercial, fixer ses objectifs et suivre ses résultats.",
+    "revendeurs": "Fiche de chaque point de vente : coordonnées, position GPS, commercial attitré, plafond de crédit, historique.",
+    "tournees": "Préparer les tournées, suivre les arrêts et les livraisons de la journée.",
+    "commandes": "Toutes les commandes prises sur le terrain, leur état et leur détail.",
+    "catalogue": "Produits, unités de vente et grilles de prix.",
+    "promotions": "Remises et offres limitées dans le temps.",
+    "stockEtat": "Quantités disponibles à l’entrepôt central, chez chaque commercial et chez les revendeurs.",
+    "stockMouvements": "Entrées, sorties, transferts et corrections de stock, avec leur auteur.",
+    "stockLots": "Lots reçus et produits qui approchent de leur date de péremption.",
+    "entrepots": "Liste des entrepôts et des stocks embarqués.",
+    "paiements": "Encaissements en espèces et par Mobile Money, à contrôler et à valider.",
+    "creances": "Ce que chaque revendeur doit encore, et depuis combien de temps.",
+    "relances": "Rappels de paiement à envoyer et rappels déjà envoyés.",
+    "rapports": "Rapports de ventes, de visites, de stock et de recouvrement, exportables en PDF et en Excel.",
+    "utilisateurs": "Tous les comptes : administrateurs, superviseurs et commerciaux. Créer, modifier, désactiver, changer de rôle.",
+    "zones": "Régions, départements et secteurs de vente.",
+    "modesPaiement": "Moyens de paiement acceptés : espèces, Mobile Money, virement, crédit.",
+    "reglages": "Informations de l’entreprise, seuils d’alerte et règles générales.",
+    "journal": "Historique de toutes les actions faites dans le tableau de bord et l’application.",
+    "corbeille": "Éléments supprimés, que l’on peut restaurer."
+  },
+  "terrain": {
+    "passage": {
+      "confirme": "Passage confirmé",
+      "nonConfirme": "Non confirmé"
+    },
+    "raisons": {
+      "trop_loin": "trop loin",
+      "sans_gps": "sans GPS",
+      "fausse_position": "fausse position",
+      "pdv_sans_position": "point de vente sans position"
+    },
+    "motifs": {
+      "boutique_fermee": "Boutique fermée",
+      "gerant_absent": "Gérant absent",
+      "stock_suffisant": "Stock encore suffisant",
+      "pas_argent": "Pas d’argent",
+      "refus": "Refus",
+      "autre": "Autre motif"
+    },
+    "objets": {
+      "prospection": "Prospection",
+      "commande": "Prise de commande",
+      "livraison": "Livraison",
+      "recouvrement": "Recouvrement",
+      "suivi": "Suivi"
+    },
+    "evenements": {
+      "debut_journee": "Début de journée",
+      "arrivee_pdv": "Arrivée chez un revendeur",
+      "vente": "Vente",
+      "livraison": "Livraison",
+      "paiement": "Encaissement",
+      "intervalle": "Position de suivi",
+      "fin_journee": "Fin de journée"
+    },
+    "resultat": {
+      "enCours": "Visite en cours",
+      "aucun": "Aucun résultat",
+      "commande": "{count, plural, one {Commande} other {# commandes}} · {montant}",
+      "encaissement": "Encaissement · {montant}",
+      "livraison": "{count, plural, one {Livraison} other {# livraisons}}",
+      "releve": "Relevé de stock",
+      "nouveauRevendeur": "Nouveau revendeur",
+      "sansResultat": "Sans résultat · {motif}"
+    },
+    "photo": {
+      "description": "Visite de {agent}, le {date}.",
+      "distance": "Pointée à {distance} du point de vente.",
+      "alt": "Photo de la boutique prise pendant la visite",
+      "aucune": "Aucune photo n’a été prise.",
+      "indisponible": "La photo sera visible quand le stockage des photos sera branché sur le serveur.",
+      "justification": "Motif donné par le commercial",
+      "aucuneJustification": "Aucun motif donné."
+    },
+    "activites": {
+      "debut_journee": "Début de la journée",
+      "fin_journee": "Fin de la journée",
+      "arrivee": "Arrivée chez {revendeur}",
+      "aDistance": "pointée à {distance} du point de vente",
+      "depart": "Départ de chez {revendeur} après {duree}",
+      "departSansResultat": "Départ de chez {revendeur} après {duree}, sans résultat : {motif}",
+      "commande": "Commande {numero} chez {revendeur} : {montant}",
+      "encaissement": "Encaissement de {montant} ({mode}) chez {revendeur}",
+      "livraison": "Livraison chez {revendeur}",
+      "releve_stock": "Relevé de stock chez {revendeur}",
+      "nouveau_revendeur": "Nouveau revendeur enregistré : {revendeur}",
+      "arret_saute": "Arrêt de tournée sauté : {revendeur}",
+      "vide": "Rien n’a été enregistré pendant cette journée."
+    },
+    "visites": {
+      "count": "{count, plural, =0 {Aucune visite} one {# visite} other {# visites}}",
+      "filtres": {
+        "label": "Visites à afficher",
+        "toutes": "Toutes les visites",
+        "nonConfirmees": "Passages non confirmés",
+        "sansResultat": "Visites sans résultat"
+      },
+      "empty": "Aucune visite enregistrée. Les visites sont pointées depuis l’application mobile.",
+      "emptyFiltre": "Aucune visite ne correspond à ce choix.",
+      "colonnes": {
+        "arrivee": "Arrivée",
+        "revendeur": "Point de vente",
+        "duree": "Durée",
+        "distance": "Distance",
+        "passage": "Passage",
+        "resultat": "Résultat",
+        "photo": "Preuve",
+        "commercial": "Commercial"
+      },
+      "enCours": "En cours",
+      "preuve": "Preuve"
+    }
+  },
+  "carte": {
+    "title": "Carte",
+    "mapLabel": "Carte du terrain",
+    "groupe": "{count} points de vente : cliquez pour zoomer",
+    "filtres": {
+      "region": "Région",
+      "toutesRegions": "Toutes les régions",
+      "plus": "Filtres",
+      "departement": "Département",
+      "tousDepartements": "Tous les départements",
+      "commercial": "Portefeuille d’un commercial",
+      "tousCommerciaux": "Tous les commerciaux",
+      "niveau": "Niveau du revendeur",
+      "tousNiveaux": "Tous les niveaux",
+      "statut": "Statut du revendeur",
+      "tousStatuts": "Tous les statuts",
+      "niveaux": {
+        "nouveau": "Nouveau",
+        "actif": "Actif",
+        "premium": "Premium"
+      },
+      "statuts": {
+        "actif": "Actif",
+        "inactif": "Inactif",
+        "suspendu": "Suspendu"
+      },
+      "afficher": "Afficher sur la carte",
+      "couches": {
+        "commerciaux": "Commerciaux",
+        "revendeurs": "Revendeurs",
+        "entrepots": "Entrepôts"
+      },
+      "effacer": "Effacer les filtres"
+    },
+    "legende": {
+      "commerciaux": "Commerciaux",
+      "fraicheur": {
+        "recente": "vu < 30 min",
+        "heures": "vu < 2 h",
+        "ancienne": "vu > 2 h",
+        "horsJournee": "pas en journée"
+      },
+      "pointsDeVente": "Revendeurs",
+      "etats": {
+        "normal": "à jour",
+        "retard": "impayé en retard",
+        "inactif": "ne commande plus",
+        "suspendu": "suspendu"
+      },
+      "entrepot": "entrepôt",
+      "visite": "visité ce jour"
+    },
+    "trajet": {
+      "depart": "Début de la journée",
+      "dernierePosition": "Dernière position"
+    },
+    "apercu": {
+      "title": "Aujourd’hui",
+      "misAJour": "Mis à jour à {heure}, toutes les 30 s",
+      "actualiser": "Actualiser",
+      "surLeTerrain": "sur le terrain",
+      "visites": "visites",
+      "aVerifier": "à vérifier",
+      "equipe": "Équipe",
+      "equipeVide": "Aucun commercial dans cette région.",
+      "pasEnJournee": "Pas en journée aujourd’hui",
+      "vuIlYa": "vu {depuis}",
+      "journeeTerminee": "journée terminée",
+      "nbVisites": "{count, plural, =0 {aucune visite} one {# visite} other {# visites}}",
+      "aVerifierTitre": "{count, plural, =0 {Passages à vérifier} one {# passage à vérifier} other {# passages à vérifier}}",
+      "toutConfirme": "Tous les passages d’aujourd’hui sont confirmés.",
+      "visitePar": "{agent} à {heure}",
+      "sansPosition": "{count, plural, one {# point de vente sans position GPS} other {# points de vente sans position GPS}}",
+      "sansCommercial": "sans commercial",
+      "sansPositionAide": "Ils n’apparaissent pas sur la carte. Leur position sera prise à la prochaine visite du commercial."
+    },
+    "etats": {
+      "normal": "À jour",
+      "retard": "Retard de paiement",
+      "inactif": "Ne commande plus",
+      "suspendu": "Suspendu"
+    },
+    "niveaux": {
+      "nouveau": "Nouveau",
+      "actif": "Actif",
+      "premium": "Premium"
+    },
+    "selection": {
+      "types": {
+        "commercial": "Commercial",
+        "revendeur": "Revendeur",
+        "entrepot": "Entrepôt"
+      },
+      "horsJournee": "Journée non démarrée aujourd’hui",
+      "positionDepuis": "Vu {depuis}",
+      "gerant": "Gérant",
+      "telephone": "Téléphone",
+      "commercial": "Commercial",
+      "aucunCommercial": "Aucun",
+      "niveau": "Niveau",
+      "resteDu": "Reste dû",
+      "enRetard": "En retard",
+      "retardDepuis": "{montant} · {jours, plural, one {# jour} other {# jours}}",
+      "derniereCommande": "Dernière commande",
+      "derniereVisite": "Dernière visite",
+      "jamais": "Jamais",
+      "visitesAujourdhui": "Visites aujourd’hui",
+      "visitePar": "{agent} à {heure}",
+      "entrepotSoon": "Le stock de l’entrepôt sera visible au module 7.",
+      "retour": "Vue d’ensemble",
+      "dernierPointage": "Dernier pointage : {evenement} à {heure}",
+      "batterieValeur": "batterie {pct} %",
+      "pasDeJournee": "Il n’a pas démarré de journée aujourd’hui.",
+      "chiffres": {
+        "visites": "Visites",
+        "confirmees": "{count, plural, =0 {aucune confirmée} one {# confirmée} other {# confirmées}}",
+        "ventes": "Ventes",
+        "commandes": "{count, plural, =0 {aucune commande} one {# commande} other {# commandes}}",
+        "encaisse": "Encaissé",
+        "distance": "Distance"
+      },
+      "historique": "Sa journée, depuis {debut}",
+      "historiqueTermine": "Sa journée, de {debut} à {fin}",
+      "ficheComplete": "Voir la fiche complète",
+      "ficheRevendeur": "Voir la fiche du revendeur"
+    }
+  },
+  "revendeurs": {
+    "title": "Revendeurs",
+    "recherche": "Nom, code, gérant ou téléphone",
+    "ajouter": "Ajouter un revendeur",
+    "importer": "Importer",
+    "exporter": "Exporter",
+    "corbeille": "Corbeille",
+    "corbeilleNotice": "Vous regardez la corbeille : les revendeurs retirés, avec tout leur historique. Vous pouvez les restaurer.",
+    "quitterCorbeille": "Revenir à la liste",
+    "corbeilleVide": "La corbeille est vide.",
+    "aucun": "Aucun revendeur pour l’instant. Ajoutez-en un ou importez votre liste.",
+    "aucunFiltre": "Aucun revendeur ne correspond à ces critères.",
+    "sansZone": "Sans zone",
+    "sansCommercial": "Sans commercial",
+    "dontRetard": "dont {montant} en retard",
+    "jamaisCommande": "Jamais commandé",
+    "jamaisVisite": "jamais visité",
+    "visite": "visité {depuis}",
+    "trierPar": "Trier par : {colonne}",
+    "vues": {
+      "label": "Filtres rapides",
+      "tous": "Tous les revendeurs",
+      "retard": "Impayés en retard",
+      "inactif": "Ne commandent plus",
+      "sansPosition": "Sans position GPS",
+      "montantRetard": "{montant} à récupérer"
+    },
+    "colonnes": {
+      "revendeur": "Revendeur",
+      "contact": "Gérant",
+      "zone": "Zone",
+      "commercial": "Commercial",
+      "etat": "État",
+      "encours": "Doit",
+      "derniereCommande": "Dernière commande"
+    },
+    "csv": {
+      "fichier": "revendeurs",
+      "code": "Code",
+      "nom": "Nom",
+      "gerant": "Gérant",
+      "telephone": "Téléphone",
+      "type": "Type",
+      "region": "Région",
+      "zone": "Zone",
+      "commercial": "Commercial",
+      "niveau": "Niveau",
+      "statut": "Statut",
+      "encours": "Encours (FCFA)",
+      "enRetard": "En retard (FCFA)",
+      "plafond": "Plafond de crédit (FCFA)",
+      "derniereCommande": "Dernière commande",
+      "derniereVisite": "Dernière visite"
+    },
+    "echecs": {
+      "codeExiste": "Ce code est déjà celui d’un autre revendeur.",
+      "refuse": "Vous n’avez pas le droit de faire cette modification."
+    },
+    "etats": {
+      "normal": "À jour",
+      "retard": "Impayé en retard",
+      "inactif": "Ne commande plus",
+      "suspendu": "Suspendu",
+      "corbeille": "À la corbeille"
+    },
+    "actions": {
+      "menu": "Actions pour {nom}",
+      "voir": "Voir la fiche",
+      "modifier": "Modifier",
+      "placer": "Placer sur la carte",
+      "position": "Corriger la position",
+      "suspendre": "Suspendre",
+      "lever": "Lever la suspension",
+      "corbeille": "Mettre à la corbeille",
+      "restaurer": "Restaurer"
+    },
+    "filtres": {
+      "region": "Région",
+      "toutesRegions": "Toutes les régions",
+      "plus": "Filtres",
+      "departement": "Département",
+      "tousDepartements": "Tous les départements",
+      "commercial": "Commercial",
+      "tousCommerciaux": "Tous les commerciaux",
+      "type": "Type de point de vente",
+      "tousTypes": "Tous les types",
+      "niveau": "Niveau",
+      "tousNiveaux": "Tous les niveaux",
+      "statut": "Statut",
+      "tousStatuts": "Tous les statuts",
+      "sansCommande": "Sans commande depuis",
+      "sansCommandeTous": "Peu importe la dernière commande",
+      "sansCommandeDepuis": "Sans commande depuis {jours} jours ou plus",
+      "effacer": "Effacer les filtres"
+    },
+    "form": {
+      "createTitle": "Nouveau revendeur",
+      "editTitle": "Modifier le revendeur",
+      "createHint": "Le code (R00001…) est donné automatiquement. La position GPS se place ensuite sur la carte, ou par le commercial à sa première visite.",
+      "editHint": "Revendeur {code}.",
+      "nom": "Nom du point de vente",
+      "nomPlaceholder": "Exemple : Boutique Alhéri",
+      "gerant": "Gérant",
+      "type": "Type de point de vente",
+      "telephone": "Téléphone",
+      "telephone2": "Autre téléphone (facultatif)",
+      "doublon": "Ce numéro est déjà enregistré : {liste}. Vous pouvez continuer s’il s’agit bien d’un autre point de vente.",
+      "region": "Région",
+      "aucuneRegion": "Aucune région",
+      "zone": "Zone",
+      "touteLaRegion": "Toute la région",
+      "adresse": "Adresse ou repère",
+      "adressePlaceholder": "Quartier, rue, à côté de…",
+      "commercial": "Commercial attribué",
+      "aucunCommercial": "Aucun commercial",
+      "langue": "Langue des messages",
+      "langueHint": "Pour les SMS et messages WhatsApp.",
+      "siege": "Réservé au siège",
+      "niveau": "Niveau",
+      "niveauHint": "Sert au calcul des prix.",
+      "statut": "Statut",
+      "plafond": "Plafond de crédit (FCFA)",
+      "plafondValeur": "Il peut devoir jusqu’à {montant} FCFA.",
+      "plafondZero": "0 : vente au comptant uniquement.",
+      "delai": "Délai de paiement (jours)",
+      "delaiHint": "Temps laissé pour payer une commande à crédit.",
+      "notes": "Notes",
+      "create": "Créer le revendeur",
+      "types": {
+        "boutique": "Boutique",
+        "kiosque": "Kiosque",
+        "etal_marche": "Étal de marché",
+        "demi_grossiste": "Demi-grossiste",
+        "grossiste": "Grossiste",
+        "cooperative": "Coopérative",
+        "autre": "Autre"
+      },
+      "niveaux": {
+        "nouveau": "Nouveau",
+        "actif": "Actif",
+        "premium": "Premium"
+      },
+      "statuts": {
+        "actif": "Actif",
+        "inactif": "Inactif (fermé ou plus servi)",
+        "suspendu": "Suspendu"
+      }
+    },
+    "validation": {
+      "nomRequis": "Indiquez le nom du point de vente.",
+      "telephoneRequis": "Indiquez un numéro de téléphone.",
+      "telephoneInvalide": "8 chiffres attendus (exemple : 90 12 34 56).",
+      "montantInvalide": "Un montant en FCFA, sans décimales.",
+      "delaiInvalide": "Un nombre de jours entre 0 et 365."
+    },
+    "position": {
+      "title": "Position de {nom}",
+      "description": "Cliquez sur la carte à l’endroit du point de vente, ou faites glisser le repère. Cette position sert à confirmer les visites des commerciaux.",
+      "carte": "Carte pour placer le point de vente",
+      "coordonnees": "Position choisie : {latitude}, {longitude}",
+      "aucune": "Aucune position pour l’instant : cliquez sur la carte.",
+      "enregistrer": "Enregistrer la position"
+    },
+    "confirmations": {
+      "suspendre": {
+        "title": "Suspendre {nom} ?",
+        "description": "Aucune nouvelle commande ne sera acceptée tant que la suspension n’est pas levée.",
+        "confirm": "Suspendre"
+      },
+      "lever": {
+        "title": "Lever la suspension de {nom} ?",
+        "description": "Le revendeur pourra de nouveau commander.",
+        "confirm": "Lever la suspension"
+      },
+      "corbeille": {
+        "title": "Mettre {nom} à la corbeille ?",
+        "description": "Il disparaît des listes et de la carte. Ses commandes, visites et paiements sont conservés, et vous pourrez le restaurer.",
+        "confirm": "Mettre à la corbeille"
+      },
+      "restaurer": {
+        "title": "Restaurer {nom} ?",
+        "description": "Il revient dans les listes et sur la carte, avec tout son historique.",
+        "confirm": "Restaurer"
+      }
+    },
+    "import": {
+      "title": "Importer des revendeurs",
+      "description": "Pour reprendre une liste existante. Dans Excel, enregistrez votre tableau au format CSV (« Enregistrer sous… », type CSV).",
+      "etape1": "1. Téléchargez le modèle et remplissez une ligne par revendeur.",
+      "modele": "Télécharger le modèle",
+      "modeleFichier": "modele-revendeurs",
+      "etape2": "2. Seuls le nom et le téléphone sont obligatoires. Région, zone et commercial (code C01 ou nom) sont reconnus par leur nom.",
+      "etape3": "3. Choisissez le fichier : chaque ligne est vérifiée avant l’import.",
+      "choisir": "Choisir le fichier",
+      "resume": "{fichier} : {total, plural, one {# ligne} other {# lignes}}, {valides, plural, =0 {aucune prête} one {# prête} other {# prêtes}}, {erreurs, plural, =0 {aucune erreur} one {# avec erreur} other {# avec erreur}}, {doublons, plural, =0 {aucun numéro déjà connu} one {# numéro déjà connu} other {# numéros déjà connus}}.",
+      "vide": "Ce fichier ne contient aucune ligne.",
+      "aRegarder": "À regarder avant d’importer",
+      "ligneNom": "Ligne {numero} : {nom}",
+      "doublon": "Numéro déjà enregistré pour {nom}",
+      "avecDoublons": "Importer aussi les lignes dont le numéro est déjà connu",
+      "autreFichier": "Choisir un autre fichier",
+      "importer": "{count, plural, =0 {Rien à importer} one {Importer # revendeur} other {Importer {nombre} revendeurs}}",
+      "resultat": "{count, plural, =0 {Aucun revendeur importé.} one {# revendeur importé.} other {# revendeurs importés.}}",
+      "termine": "Terminé",
+      "erreurs": {
+        "nom": "Nom manquant.",
+        "telephone": "Téléphone non valable : {valeur}.",
+        "type": "Type de point de vente inconnu : {valeur}.",
+        "region": "Région inconnue : {valeur}.",
+        "zone": "Zone inconnue : {valeur}.",
+        "commercial": "Commercial inconnu : {valeur}.",
+        "niveau": "Niveau inconnu : {valeur} (nouveau, actif ou premium).",
+        "statut": "Statut inconnu : {valeur} (actif, inactif ou suspendu).",
+        "plafond": "Plafond de crédit non valable : {valeur}.",
+        "delai": "Délai de paiement non valable : {valeur}.",
+        "langue": "Langue inconnue : {valeur} (fr, ha ou dje).",
+        "gps": "Latitude et longitude : les deux, avec des nombres valables.",
+        "ligne": "la ligne {numero}"
+      }
+    },
+    "fiche": {
+      "retour": "Tous les revendeurs",
+      "introuvable": "Ce revendeur est introuvable.",
+      "gerant": "Gérant",
+      "telephone": "Téléphone",
+      "zone": "Zone",
+      "commercial": "Commercial",
+      "adresse": "Adresse",
+      "langue": "Langue des messages",
+      "creeLe": "Enregistré le",
+      "creePar": "{date} par {nom}",
+      "notes": "Notes",
+      "onglets": {
+        "resume": "Résumé",
+        "visites": "Visites"
+      },
+      "aVenir": "Commandes, paiements, stock estimé, relances et documents s’ajouteront à cette fiche avec leurs modules.",
+      "credit": {
+        "title": "Crédit",
+        "utilise": "Crédit utilisé",
+        "plafond": "Plafond",
+        "aucun": "Pas de crédit (comptant)",
+        "encours": "Doit en ce moment",
+        "disponible": "Encore disponible",
+        "retard": "En retard",
+        "retardValeur": "{montant} · {jours, plural, one {# jour} other {# jours}}",
+        "delai": "Délai de paiement",
+        "jours": "{count, plural, one {# jour} other {# jours}}",
+        "echeances": "À payer",
+        "echeance": "Commande {numero}, pour le {date}"
+      },
+      "activite": {
+        "title": "Activité",
+        "derniereCommande": "Dernière commande",
+        "jamais": "Jamais",
+        "sansCommande": "Sans commande depuis",
+        "commandes30": "Commandes sur 30 jours",
+        "ca30": "Achats sur 30 jours",
+        "derniereVisite": "Dernière visite"
+      },
+      "position": {
+        "title": "Position sur la carte",
+        "aide": "C’est cette position qui sert à confirmer les visites.",
+        "aucune": "Pas encore de position : elle sera prise par le commercial à sa prochaine visite, ou placée ici.",
+        "corriger": "Corriger la position",
+        "placer": "Placer sur la carte"
+      }
+    }
+  }
+}

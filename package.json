@@ -1,0 +1,16 @@
+{
+  "name": "makisha",
+  "private": true,
+  "description": "Makisha — gestion commerciale et suivi du terrain",
+  "scripts": {
+    "base:demarrer": "supabase start",
+    "base:arreter": "supabase stop",
+    "base:etat": "supabase status",
+    "base:reinitialiser": "supabase db reset",
+    "base:tester": "bash supabase/tests/lancer.sh",
+    "web": "npm --prefix web run dev"
+  },
+  "devDependencies": {
+    "supabase": "^3.7.0"
+  }
+}
