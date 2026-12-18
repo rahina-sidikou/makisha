@@ -1,6 +1,4 @@
 import {
-  BoxIcon,
-  CartIcon,
   DollarIcon,
   TruckDeliveryIcon,
 } from "@/icons";
@@ -63,15 +61,13 @@ export const comparateurs: Record<
 
 export interface OngletAVenir {
   /** Clé du titre (fiche.tabs) et de la description (fiche.soonDetails). */
-  key: "commandes" | "paiements" | "stock" | "tournees";
+  key: "paiements" | "tournees";
   /** Numéro du module qui remplira l'onglet (cahier des charges, section 8). */
   module: number;
   icon: ComponentType<{ className?: string }>;
 }
 
 export const ongletsAVenir: Record<OngletAVenir["key"], OngletAVenir> = {
-  commandes: { key: "commandes", module: 6, icon: CartIcon },
   paiements: { key: "paiements", module: 9, icon: DollarIcon },
-  stock: { key: "stock", module: 7, icon: BoxIcon },
   tournees: { key: "tournees", module: 8, icon: TruckDeliveryIcon },
 };

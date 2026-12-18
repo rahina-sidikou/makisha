@@ -155,6 +155,23 @@ export async function chargerPageCommandes() {
   return { commandes: commandes.data as Commande[], zones, commerciaux };
 }
 
+async function chargerCommandesOu(colonne: "agent_id" | "revendeur_id", id: string) {
+  const { data, error } = await supabase
+    .from("commandes_liste")
+    .select("*")
+    .eq(colonne, id)
+    .order("date_commande", { ascending: false })
+    .order("numero", { ascending: false });
+  if (error) throw error;
+  return data as Commande[];
+}
+
+/** Onglet « Commandes » de la fiche d'un commercial. */
+export const chargerCommandesCommercial = (id: string) => chargerCommandesOu("agent_id", id);
+
+/** Onglet « Commandes » de la fiche d'un revendeur. */
+export const chargerCommandesRevendeur = (id: string) => chargerCommandesOu("revendeur_id", id);
+
 /** Fiche d'une commande : `commande` est null si elle n'existe pas. */
 export async function chargerFicheCommande(id: string) {
   if (!UUID.test(id)) return null;

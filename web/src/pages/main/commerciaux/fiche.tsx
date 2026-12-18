@@ -21,7 +21,7 @@ import {
   formatTelephone,
 } from "@/utils/format";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { CommercialDialogs } from "./commercial-dialogs";
 import { CommercialMenu } from "./commercial-menu";
 import {
@@ -30,9 +30,11 @@ import {
   type CommercialActionType,
   type OngletAVenir,
 } from "./data";
+import { FicheCommandes } from "./fiche-commandes";
 import { FicheJournees } from "./fiche-journees";
 import { FichePortefeuille } from "./fiche-portefeuille";
 import { FicheResume } from "./fiche-resume";
+import { FicheStock } from "./fiche-stock";
 import { FicheVisites } from "./fiche-visites";
 
 // Dans l'ordre du cahier des charges (section 4.7).
@@ -55,6 +57,8 @@ export default function CommercialFichePage() {
   const user = useCurrentUser();
   const isAdmin = user.role === "administrateur";
   const { id = "" } = useParams();
+  const [params] = useSearchParams();
+  const ongletInitial = onglets.find((o) => o === params.get("onglet")) ?? "resume";
 
   const { data, failed, loading, reload } = useRemoteData(
     chargerFicheCommercial,
@@ -218,7 +222,7 @@ export default function CommercialFichePage() {
             </dl>
           </Card>
 
-          <Tabs defaultValue="resume" className="gap-6">
+          <Tabs defaultValue={ongletInitial} className="gap-6">
             <div className="max-w-full overflow-x-auto">
               <TabsList variant="line" className="min-w-max">
                 {onglets.map((onglet) => (
@@ -244,6 +248,14 @@ export default function CommercialFichePage() {
 
             <TabsContent value="visites">
               <FicheVisites agentId={commercial.id} />
+            </TabsContent>
+
+            <TabsContent value="commandes">
+              <FicheCommandes agentId={commercial.id} />
+            </TabsContent>
+
+            <TabsContent value="stock">
+              <FicheStock agentId={commercial.id} />
             </TabsContent>
 
             <TabsContent value="portefeuille">

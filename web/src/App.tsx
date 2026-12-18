@@ -5,6 +5,11 @@ import CartePage from "@/pages/main/carte";
 import CataloguePage from "@/pages/main/catalogue";
 import CommandesPage from "@/pages/main/commandes";
 import DocumentCommandePage from "@/pages/main/commandes/document";
+import EntrepotsPage from "@/pages/main/stock/entrepots";
+import EtatStocksPage from "@/pages/main/stock/etat";
+import InventairePage from "@/pages/main/stock/inventaire";
+import LotsPage from "@/pages/main/stock/lots";
+import MouvementsPage from "@/pages/main/stock/mouvements";
 import CommandeFichePage from "@/pages/main/commandes/fiche";
 import CommandeFormulairePage from "@/pages/main/commandes/formulaire";
 import ProduitFichePage from "@/pages/main/catalogue/fiche";
@@ -63,6 +68,11 @@ export default function App() {
             path={`${paths.revendeurs}/:id`}
             element={<RevendeurFichePage />}
           />
+          <Route path={paths.stockEtat} element={<EtatStocksPage />} />
+          <Route path={paths.stockMouvements} element={<MouvementsPage />} />
+          <Route path={paths.stockInventaire} element={<InventairePage />} />
+          <Route path={paths.stockLots} element={<LotsPage />} />
+          <Route path={paths.entrepots} element={<EntrepotsPage />} />
           <Route path={paths.commerciaux} element={<CommerciauxPage />} />
           <Route
             path={`${paths.commerciaux}/:id`}

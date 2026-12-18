@@ -28,6 +28,7 @@ declare
   v_npk constant uuid := gen_random_uuid();
   v_uree constant uuid := gen_random_uuid();
   v_entrepot constant uuid := gen_random_uuid();
+  v_entrepot2 constant uuid := gen_random_uuid();
   v_r1 constant uuid := gen_random_uuid();
   v_r2 constant uuid := gen_random_uuid();
   v_r3 constant uuid := gen_random_uuid();
@@ -149,13 +150,66 @@ begin
   update public.revendeurs set nom_gerant = 'Boubacar Djibo', type_pdv = 'cooperative' where id = v_r8;
   update public.revendeurs set nom_gerant = 'Hadiza Sani', adresse = 'Grand marché, rangée des céréales' where id = v_r9;
 
-  -- Stock : réception au central, puis chargement de deux commerciaux.
-  insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, effectue_par) values
-    ('reception', v_npk, 500, null, v_entrepot, v_sup),
-    ('reception', v_uree, 300, null, v_entrepot, v_sup),
-    ('chargement', v_npk, 40, v_entrepot, v_c1, v_sup),
-    ('chargement', v_uree, 20, v_entrepot, v_c1, v_sup),
-    ('chargement', v_npk, 25, v_entrepot, v_c4, v_sup);
+  -- Stock : deux entrepôts, des lots (un périmé, un qui périme bientôt),
+  -- puis le chargement des commerciaux. Tout passe par des mouvements : la
+  -- base en déduit le stock et les alertes (stock bas et rupture à Maradi).
+  update public.entrepots
+  set zone_id = (select id from public.zones where nom = 'Niamey' and niveau = 'region'),
+      adresse = 'Route de l''aéroport', responsable_id = v_sup
+  where id = v_entrepot;
+  insert into public.entrepots (id, nom, zone_id, adresse, latitude, longitude, responsable_id) values
+    (v_entrepot2, 'Entrepôt régional Maradi', (select id from public.zones where nom = 'Maradi' and niveau = 'region'),
+     'Zone industrielle, route de Zinder', 13.4930, 7.1150, v_sup);
+  insert into public.lots (produit_id, numero_lot, date_fabrication, date_peremption, fournisseur)
+  select p.id, x.numero, v_jour + x.fabrication, v_jour + x.peremption, x.fournisseur
+  from (values
+    ('MAIS-25', 'MA-2606', -200, 300, 'Semences du Sahel'),
+    ('NIEBE-10', 'NI-2607', -150, 200, 'Semences du Sahel'),
+    ('HERBI-1', 'HE-2512', -340, 20, 'AgroChem Afrique'),
+    ('HERBI-1', 'HE-2611', -30, 330, 'AgroChem Afrique'),
+    ('INSECT-1', 'IN-2511', -380, -10, 'AgroChem Afrique'),
+    ('INSECT-1', 'IN-2610', -60, 290, 'AgroChem Afrique')
+  ) as x(code, numero, fabrication, peremption, fournisseur)
+  join public.produits p on p.code = x.code;
+
+  insert into public.mouvements_stock (type, produit_id, lot_id, quantite, source_id, destination_id, motif, effectue_par, effectue_le)
+  select x.type::public.type_mouvement, p.id, l.id, x.quantite, x.source, x.destination, x.motif, x.par,
+         (v_jour + x.jour + time '09:00') at time zone 'Africa/Niamey'
+  from (values
+    (1, 'reception', 'NPK-50', null, 500, null::uuid, v_entrepot, null, v_sup, -30),
+    (2, 'reception', 'UREE-50', null, 300, null, v_entrepot, null, v_sup, -30),
+    (3, 'reception', 'DAP-50', null, 120, null, v_entrepot, null, v_sup, -30),
+    (4, 'reception', 'MAIS-25', 'MA-2606', 80, null, v_entrepot, null, v_sup, -30),
+    (5, 'reception', 'NIEBE-10', 'NI-2607', 60, null, v_entrepot, null, v_sup, -30),
+    (6, 'reception', 'HERBI-1', 'HE-2512', 40, null, v_entrepot, null, v_sup, -30),
+    (7, 'reception', 'HERBI-1', 'HE-2611', 100, null, v_entrepot, null, v_sup, -30),
+    (8, 'reception', 'INSECT-1', 'IN-2511', 15, null, v_entrepot, null, v_sup, -30),
+    (9, 'reception', 'INSECT-1', 'IN-2610', 25, null, v_entrepot, null, v_sup, -30),
+    (10, 'reception', 'UREE-50', null, 40, null, v_entrepot2, null, v_sup, -25),
+    (11, 'reception', 'NPK-50', null, 150, null, v_entrepot2, null, v_sup, -25),
+    -- Le lot n'est pas précisé : la base prend celui qui périme le premier.
+    (12, 'transfert', 'MAIS-25', null, 20, v_entrepot, v_entrepot2, null, v_sup, -20),
+    (13, 'transfert', 'NIEBE-10', null, 10, v_entrepot, v_entrepot2, null, v_sup, -20),
+    (14, 'chargement', 'NPK-50', null, 40, v_entrepot, v_c1, null, v_sup, -5),
+    (15, 'chargement', 'UREE-50', null, 20, v_entrepot, v_c1, null, v_sup, -5),
+    (16, 'chargement', 'HERBI-1', null, 10, v_entrepot, v_c1, null, v_sup, -5),
+    (17, 'chargement', 'NPK-50', null, 25, v_entrepot, v_c4, null, v_sup, -5),
+    (18, 'chargement', 'NPK-50', null, 30, v_entrepot2, v_c3, null, v_sup, -2),
+    (19, 'chargement', 'NIEBE-10', null, 10, v_entrepot2, v_c3, null, v_sup, -2),
+    (20, 'livraison', 'NPK-50', null, 15, v_c1, v_r3, null, v_c1, -3),
+    (21, 'ajustement', 'DAP-50', null, 2, v_entrepot, null, 'Inventaire : 2 sacs manquants au comptage', v_sup, -1)
+  ) as x(n, type, code, lot, quantite, source, destination, motif, par, jour)
+  join public.produits p on p.code = x.code
+  left join public.lots l on l.produit_id = p.id and l.numero_lot = x.lot
+  order by x.n;
+
+  -- Aujourd'hui sur le terrain : livraisons, un retour, une perte, et
+  -- Salissou (C03) qui livre plus de niébé qu'il n'en a (alerte).
+  insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, motif, effectue_par, effectue_le) values
+    ('livraison', v_uree, 5, v_c1, v_r1, null, v_c1, v_t1 + interval '50 minutes'),
+    ('retour', v_npk, 2, v_r3, v_c1, 'Sacs mouillés', v_c1, v_t1 + interval '150 minutes'),
+    ('perte', v_uree, 1, v_c1, null, 'Sac déchiré pendant le transport', v_c1, v_t1 + interval '160 minutes'),
+    ('livraison', (select id from public.produits where code = 'NIEBE-10'), 12, v_c3, v_r5, null, v_c3, v_t3 + interval '80 minutes');
 
   -- ------------------------------------------------- suivi du terrain
   -- Les positions et les visites ont lieu pendant une journée de travail :

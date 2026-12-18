@@ -58,3 +58,9 @@ export const uniteAccordee = (unite: string, quantite: number) =>
   quantite <= 1 || /[sxz]$/i.test(unite) || /^(kg|g|l|t|ml|cl)$/i.test(unite) || unite.includes(" ")
     ? unite
     : `${unite}s`;
+
+const quantite = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
+
+/** Quantité de stock avec son unité accordée : « 60 sacs », « 1 bidon », « −2 sacs ». */
+export const formatQuantite = (value: number, unite: string) =>
+  `${quantite.format(value)} ${uniteAccordee(unite, Math.abs(value))}`;

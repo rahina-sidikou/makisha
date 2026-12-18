@@ -5,7 +5,7 @@ insert into test.ids (nom) values
   ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
   ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
   ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
-  ('vis1'), ('vis2'), ('vis3');
+  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1');
 create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
 
 create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
@@ -606,6 +606,100 @@ select test.v('Compte désactivé : accès coupé aussitôt', 'admin',
   $$with x as (update public.profiles set actif = false where id = :c2 returning 1) select count(*) from x$$, '1');
 select test.v('… vérification', 'c2',
   $$select (select count(*) from public.revendeurs) + (select count(*) from public.commandes) + (select count(*) from public.zones)$$, '0');
+
+-- ------------------------------------------------------ module 7 : stock
+select test.v('Stock : une réception ne part pas d''un entrepôt', 'sup',
+  $$select public.enregistrer_mouvement('reception', :prod, 5, :ent, :c1)$$, 'ERREUR 23514');
+select test.v('Stock : un entrepôt ne sort pas plus qu''il n''a (60)', 'sup',
+  $$select public.enregistrer_mouvement('chargement', :prod, 61, :ent, :c1)$$, 'ERREUR 23514');
+select test.v('Stock : perte sans motif refusée', 'sup',
+  $$select public.enregistrer_mouvement('perte', :prod, 1, :ent, null)$$, 'ERREUR 23514');
+select test.v('Stock : le commercial ne déclare pas de péremption', 'c1',
+  $$select public.enregistrer_mouvement('peremption', :prod, 1, :c1, null)$$, 'ERREUR 42501');
+select test.v('Stock : produit suivi par lot, seuil 10', 'sup', $$
+  with x as (insert into public.produits (id, code, nom, categorie_id, unite, prix_base, seuil_stock_bas, suivi_par_lot)
+    values (:prod2, 'HERBI-1', 'Herbicide', :cat, 'bidon', 4500, 10, true) returning 1) select count(*) from x$$, '1');
+select test.v('Réception sans numéro de lot : refusée', 'sup',
+  $$select public.enregistrer_mouvement('reception', :prod2, 5, null, :ent)$$, 'ERREUR 23514');
+select test.v('Réception du lot L-PROCHE (périme dans 10 jours)', 'sup', $$
+  select public.enregistrer_mouvement('reception', :prod2, 5, null, :ent, null,
+    jsonb_build_object('numero_lot', 'L-PROCHE', 'date_peremption', (public.aujourdhui() + 10)::text)) is not null$$, 'true');
+select test.v('Réception du lot L-LOIN (périme dans 200 jours)', 'sup', $$
+  select public.enregistrer_mouvement('reception', :prod2, 20, null, :ent, null,
+    jsonb_build_object('numero_lot', 'L-LOIN', 'date_peremption', (public.aujourdhui() + 200)::text)) is not null$$, 'true');
+select test.v('Alerte : péremption proche du lot L-PROCHE', 'sup',
+  $$select string_agg(titre, ',') from public.alertes where type = 'peremption_proche' and statut <> 'resolue'$$,
+  'Péremption proche : Herbicide (lot L-PROCHE)');
+select test.v('Chargement de 12 sans préciser le lot', 'sup',
+  $$select public.enregistrer_mouvement('chargement', :prod2, 12, :ent, :c1) is not null$$, 'true');
+select test.v('… le lot qui périme le premier sort d''abord : 5 + 7', 'c1', $$
+  select string_agg(l.numero_lot || '=' || s.quantite::int, ',' order by l.numero_lot)
+  from public.stock_actuel s join public.lots l on l.id = s.lot_id where s.produit_id = :prod2$$, 'L-LOIN=7,L-PROCHE=5');
+select test.v('Chargement de 5 : il reste 8 à l''entrepôt, sous le seuil', 'sup',
+  $$select public.enregistrer_mouvement('chargement', :prod2, 5, :ent, :c1) is not null$$, 'true');
+select test.v('… alerte « stock bas »', 'sup',
+  $$select count(*) from public.alertes where type = 'stock_bas' and produit_id = :prod2 and emplacement_id = :ent and statut = 'ouverte'$$, '1');
+select test.v('Chargement des 8 derniers', 'sup',
+  $$select public.enregistrer_mouvement('chargement', :prod2, 8, :ent, :c1) is not null$$, 'true');
+select test.v('… rupture, et le stock bas est résolu', 'sup', $$
+  select string_agg(distinct type::text || '/' || statut::text, ',')
+  from public.alertes where produit_id = :prod2 and emplacement_id = :ent$$, 'rupture/ouverte,stock_bas/resolue');
+select test.v('Commercial : livre 30 alors qu''il en a 25 (accepté, vente hors ligne)', 'c1',
+  $$select public.enregistrer_mouvement('livraison', :prod2, 30, :c1, :rv1) is not null$$, 'true');
+select test.v('… un mouvement par lot, le reste sans lot', 'sup', $$
+  select string_agg(coalesce(l.numero_lot, 'sans lot') || '=' || m.quantite::int, ',' order by coalesce(l.numero_lot, 'sans lot'))
+  from public.mouvements_stock m left join public.lots l on l.id = m.lot_id
+  where m.produit_id = :prod2 and m.type = 'livraison'$$, 'L-LOIN=20,L-PROCHE=5,sans lot=5');
+select test.v('… alerte « stock embarqué négatif »', 'sup',
+  $$select count(*) from public.alertes where type = 'stock_embarque_negatif' and emplacement_id = :c1 and statut = 'ouverte'$$, '1');
+select test.v('… le lot L-PROCHE est chez le revendeur : alerte de péremption résolue', 'sup',
+  $$select statut::text from public.alertes where type = 'peremption_proche'$$, 'resolue');
+select test.v('Commercial : reprend 5 bidons au revendeur', 'c1',
+  $$select public.enregistrer_mouvement('retour', :prod2, 5, :rv1, :c1) is not null$$, 'true');
+select test.v('… stock embarqué à zéro : alerte résolue', 'sup',
+  $$select statut::text from public.alertes where type = 'stock_embarque_negatif' and emplacement_id = :c1$$, 'resolue');
+select test.v('Chez le revendeur : 25 estimés (30 livrés − 5 repris)', 'sup',
+  $$select quantite_estimee::int from public.stock_revendeurs_detail where revendeur_id = :rv1 and produit_id = :prod2$$, '25');
+select test.v('Inventaire : pas pour le commercial', 'c1',
+  $$select public.enregistrer_inventaire(:ent, jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 58)), 'Comptage')$$, 'ERREUR 42501');
+select test.v('Inventaire : un écart sans motif est refusé', 'sup',
+  $$select public.enregistrer_inventaire(:ent, jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 58)), '')$$, 'ERREUR 23514');
+select test.v('Inventaire : 58 comptés pour 60 → un ajustement', 'sup',
+  $$select public.enregistrer_inventaire(:ent, jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 58)), '2 sacs abîmés')$$, '1');
+select test.v('… le stock de l''entrepôt est de 58', 'sup',
+  $$select quantite::int from public.stock_emplacements where emplacement_id = :ent and produit_id = :prod$$, '58');
+select test.v('Réception d''un lot déjà périmé', 'sup', $$
+  select public.enregistrer_mouvement('reception', :prod2, 3, null, :ent, null,
+    jsonb_build_object('numero_lot', 'L-PERIME', 'date_peremption', (public.aujourdhui() - 1)::text)) is not null$$, 'true');
+select test.v('… alerte critique', 'sup',
+  $$select gravite::text from public.alertes where type = 'peremption_proche' and statut = 'ouverte'$$, 'critique');
+select test.v('Lot périmé : il ne part pas avec un chargement sans lot', 'sup',
+  $$select public.enregistrer_mouvement('chargement', :prod2, 1, :ent, :c1)$$, 'ERREUR 23514');
+select test.v('Sortir un lot : réservé au siège', 'c1',
+  $$select public.sortir_lot((select id from public.lots where numero_lot = 'L-PERIME'))$$, 'ERREUR 42501');
+select test.v('Sortir le lot périmé : un mouvement de péremption', 'sup',
+  $$select public.sortir_lot((select id from public.lots where numero_lot = 'L-PERIME'))$$, '1');
+select test.v('… plus d''alerte de péremption ouverte, lot épuisé', 'sup', $$
+  select (select count(*) from public.alertes where type = 'peremption_proche' and statut <> 'resolue')
+    || '/' || (select etat from public.lots_stock where numero_lot = 'L-PERIME')$$, '0/epuise');
+select test.v('Entrepôt qui contient du stock : pas de désactivation', 'sup',
+  $$update public.entrepots set actif = false where id = :ent$$, 'ERREUR 23514');
+select test.v('Entrepôt vide : désactivation possible', 'sup', $$
+  with a as (insert into public.entrepots (id, nom, actif) values (:ent2, 'Entrepôt Zinder', true) returning 1) select count(*) from a$$, '1');
+select test.v('… désactivé', 'sup',
+  $$with x as (update public.entrepots set actif = false where id = :ent2 returning 1) select count(*) from x$$, '1');
+select test.v('Entrepôt désactivé : ne reçoit plus rien', 'sup',
+  $$select public.enregistrer_mouvement('reception', :prod, 1, null, :ent2)$$, 'ERREUR 23514');
+select test.v('Mouvement envoyé deux fois par le téléphone : créé une fois', 'c1', $$
+  with x as (insert into public.mouvements_stock (id, type, produit_id, quantite, source_id, motif)
+    values (:mvt1, 'perte', :prod, 1, :c1, 'Casse') on conflict (id) do nothing returning 1) select count(*) from x$$, '1');
+select test.v('… le deuxième envoi est ignoré', 'c1', $$
+  with x as (insert into public.mouvements_stock (id, type, produit_id, quantite, source_id, motif)
+    values (:mvt1, 'perte', :prod, 1, :c1, 'Casse') on conflict (id) do nothing returning 1) select count(*) from x$$, '0');
+select test.v('Commercial : ne voit que son propre stock', 'c1',
+  $$select string_agg(distinct type_emplacement::text, ',') from public.stock_emplacements$$, 'agent');
+select test.v('Commercial : la valeur du stock (coût) lui reste cachée', 'c1',
+  $$select count(*) from public.stock_emplacements where valeur is not null$$, '0');
 
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',

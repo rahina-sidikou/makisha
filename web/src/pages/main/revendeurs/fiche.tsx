@@ -16,7 +16,9 @@ import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import type { RevendeurAction, RevendeurActionType } from "./data";
 import { EtatBadge, NiveauBadge } from "./etat-badge";
+import { FicheCommandes } from "./fiche-commandes";
 import { FicheResume } from "./fiche-resume";
+import { FicheStock } from "./fiche-stock";
 import { FicheVisites } from "./fiche-visites";
 import { RevendeurDialogs } from "./revendeur-dialogs";
 import { RevendeurMenu } from "./revendeur-menu";
@@ -155,10 +157,14 @@ export default function RevendeurFichePage() {
           </Card>
 
           <Tabs defaultValue="resume" className="gap-6">
-            <TabsList variant="line">
-              <TabsTrigger value="resume">{tFiche("onglets.resume")}</TabsTrigger>
-              <TabsTrigger value="visites">{tFiche("onglets.visites")}</TabsTrigger>
-            </TabsList>
+            <div className="max-w-full overflow-x-auto">
+              <TabsList variant="line" className="min-w-max">
+                <TabsTrigger value="resume">{tFiche("onglets.resume")}</TabsTrigger>
+                <TabsTrigger value="visites">{tFiche("onglets.visites")}</TabsTrigger>
+                <TabsTrigger value="commandes">{tFiche("onglets.commandes")}</TabsTrigger>
+                <TabsTrigger value="stock">{tFiche("onglets.stock")}</TabsTrigger>
+              </TabsList>
+            </div>
             <TabsContent value="resume">
               <FicheResume
                 revendeur={revendeur}
@@ -168,6 +174,12 @@ export default function RevendeurFichePage() {
             </TabsContent>
             <TabsContent value="visites">
               <FicheVisites revendeurId={revendeur.id} />
+            </TabsContent>
+            <TabsContent value="commandes">
+              <FicheCommandes revendeurId={revendeur.id} />
+            </TabsContent>
+            <TabsContent value="stock">
+              <FicheStock revendeurId={revendeur.id} />
             </TabsContent>
           </Tabs>
 

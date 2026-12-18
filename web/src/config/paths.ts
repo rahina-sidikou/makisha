@@ -13,6 +13,7 @@ export const paths = {
   stockMouvements: "/stock/mouvements",
   stockLots: "/stock/lots",
   entrepots: "/stock/entrepots",
+  stockInventaire: "/stock/inventaire",
   paiements: "/paiements",
   creances: "/creances",
   relances: "/relances",
@@ -41,3 +42,7 @@ export const commandePath = (id: string) => `${paths.commandes}/${id}`;
 export const commandeModifierPath = (id: string) => `${paths.commandes}/${id}/modifier`;
 export const commandeDocumentPath = (id: string, type: "devis" | "bon-de-livraison" | "facture") =>
   `${paths.commandes}/${id}/document/${type}`;
+
+/** État des stocks d'un entrepôt, mouvements d'un endroit (entrepôt, commercial, revendeur). */
+export const stockEntrepotPath = (id: string) => `${paths.stockEtat}?ou=${id}`;
+export const mouvementsPath = (id: string) => `${paths.stockMouvements}?ou=${id}`;

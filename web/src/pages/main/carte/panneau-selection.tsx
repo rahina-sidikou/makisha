@@ -3,7 +3,7 @@ import { FilActivite } from "@/components/shared/terrain/fil-activite";
 import { PassageBadge } from "@/components/shared/terrain/passage-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { commercialPath, revendeurPath } from "@/config/paths";
+import { commercialPath, revendeurPath, stockEntrepotPath } from "@/config/paths";
 import { useTranslations } from "@/i18n";
 import { ArrowLeftIcon } from "@/icons";
 import type {
@@ -83,7 +83,12 @@ export function PanneauSelection({
             <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">
               {element.entrepot.nom}
             </h3>
-            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t("entrepotSoon")}</p>
+            <Link
+              to={stockEntrepotPath(element.entrepot.id)}
+              className="mt-2 inline-block text-sm font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400"
+            >
+              {t("entrepotStock")}
+            </Link>
           </div>
         )}
       </div>

@@ -483,6 +483,20 @@
           "distance": "Distance parcourue",
           "volOiseau": "à vol d’oiseau entre les positions"
         }
+      },
+      "aucuneCommande": "Ce commercial n’a encore enregistré aucune commande.",
+      "stockEmbarque": {
+        "title": "Stock embarqué",
+        "valeur": "Valeur : {montant}",
+        "vide": "Ce commercial ne transporte aucun produit.",
+        "produit": "Produit",
+        "lot": "Lot",
+        "quantite": "Quantité",
+        "peremption": "périme le {date}",
+        "negatif": "Une quantité négative veut dire qu’il a livré plus que ce qui lui a été chargé : un chargement a peut-être été oublié.",
+        "mouvements": "Derniers mouvements",
+        "tous": "Tous ses mouvements",
+        "aucunMouvement": "Aucun mouvement pour l’instant."
       }
     }
   },
@@ -522,9 +536,9 @@
     "catalogue": "Produits, unités de vente et grilles de prix.",
     "promotions": "Remises et offres limitées dans le temps.",
     "stockEtat": "Quantités disponibles à l’entrepôt central, chez chaque commercial et chez les revendeurs.",
-    "stockMouvements": "Entrées, sorties, transferts et corrections de stock, avec leur auteur.",
+    "stockMouvements": "Le cahier des entrées et des sorties : chaque sac reçu, chargé, livré ou perdu, avec qui et quand.",
     "stockLots": "Lots reçus et produits qui approchent de leur date de péremption.",
-    "entrepots": "Liste des entrepôts et des stocks embarqués.",
+    "entrepots": "Les lieux où l’on garde la marchandise : les créer, les modifier, les désactiver.",
     "paiements": "Encaissements en espèces et par Mobile Money, à contrôler et à valider.",
     "creances": "Ce que chaque revendeur doit encore, et depuis combien de temps.",
     "relances": "Rappels de paiement à envoyer et rappels déjà envoyés.",
@@ -737,7 +751,6 @@
       "jamais": "Jamais",
       "visitesAujourdhui": "Visites aujourd’hui",
       "visitePar": "{agent} à {heure}",
-      "entrepotSoon": "Le stock de l’entrepôt sera visible au module 7.",
       "retour": "Vue d’ensemble",
       "dernierPointage": "Dernier pointage : {evenement} à {heure}",
       "batterieValeur": "batterie {pct} %",
@@ -753,7 +766,8 @@
       "historique": "Sa journée, depuis {debut}",
       "historiqueTermine": "Sa journée, de {debut} à {fin}",
       "ficheComplete": "Voir la fiche complète",
-      "ficheRevendeur": "Voir la fiche du revendeur"
+      "ficheRevendeur": "Voir la fiche du revendeur",
+      "entrepotStock": "Voir le stock de cet entrepôt"
     }
   },
   "revendeurs": {
@@ -990,9 +1004,11 @@
       "notes": "Notes",
       "onglets": {
         "resume": "Résumé",
-        "visites": "Visites"
+        "visites": "Visites",
+        "commandes": "Commandes",
+        "stock": "Stock estimé"
       },
-      "aVenir": "Commandes, paiements, stock estimé, relances et documents s’ajouteront à cette fiche avec leurs modules.",
+      "aVenir": "Paiements, relances et documents s’ajouteront à cette fiche avec leurs modules.",
       "credit": {
         "title": "Crédit",
         "utilise": "Crédit utilisé",
@@ -1022,6 +1038,18 @@
         "aucune": "Pas encore de position : elle sera prise par le commercial à sa prochaine visite, ou placée ici.",
         "corriger": "Corriger la position",
         "placer": "Placer sur la carte"
+      },
+      "aucuneCommande": "Ce revendeur n’a encore passé aucune commande.",
+      "stock": {
+        "title": "Stock estimé chez ce revendeur",
+        "aide": "Dernier relevé de stock, plus les livraisons, moins les retours faits depuis.",
+        "vide": "Pas encore de relevé ni de livraison pour ce revendeur.",
+        "produit": "Produit",
+        "quantite": "Quantité estimée",
+        "releve": "Dernier relevé",
+        "jamais": "Jamais",
+        "mouvements": "Livraisons et retours",
+        "aucunMouvement": "Aucune livraison ni aucun retour pour l’instant."
       }
     }
   },
@@ -1603,6 +1631,291 @@
         "client": "Reçu par (nom, signature et cachet)"
       },
       "pied": "Document produit le {date} par {nom}."
+    }
+  },
+  "stock": {
+    "types": {
+      "reception": "Réception",
+      "transfert": "Transfert",
+      "chargement": "Chargement",
+      "dechargement": "Déchargement",
+      "livraison": "Livraison",
+      "retour": "Retour",
+      "perte": "Perte",
+      "peremption": "Péremption",
+      "ajustement": "Ajustement"
+    },
+    "echecs": {
+      "refuse": "Vous n’avez pas le droit de faire cette opération.",
+      "doublon": "Un entrepôt porte déjà ce nom."
+    },
+    "saisie": {
+      "title": "Nouveau mouvement de stock",
+      "description": "Le stock ne se modifie jamais à la main : chaque entrée et chaque sortie est un mouvement, gardé pour toujours.",
+      "type": "Type de mouvement",
+      "commercial": "{nom} (commercial)",
+      "commercialInactif": "{nom} (commercial désactivé)",
+      "sens": {
+        "reception": "Fournisseur → entrepôt",
+        "transfert": "Entrepôt → entrepôt",
+        "chargement": "Entrepôt → commercial",
+        "dechargement": "Commercial → entrepôt",
+        "perte": "Casse, vol : sortie définitive",
+        "peremption": "Produit périmé : sortie définitive"
+      },
+      "de": "De",
+      "vers": "Vers",
+      "choisir": "Choisir",
+      "dAbord": "Choisissez d’abord d’où part le stock",
+      "produit": "Produit",
+      "lotRecu": "Ce produit est suivi par lot : notez le lot reçu, tel qu’il est écrit sur les sacs ou les cartons.",
+      "numeroLot": "Numéro de lot",
+      "fournisseur": "Fournisseur",
+      "fabrication": "Date de fabrication",
+      "peremption": "Date de péremption",
+      "lot": "Lot",
+      "lotAuto": "Automatique : celui qui périme le premier",
+      "lotOption": "{numero} · {quantite} · périme le {date}",
+      "quantite": "Quantité ({unite})",
+      "disponible": "Disponible : {quantite}",
+      "tropPourEntrepot": "Il n’y a que {quantite} à cet endroit.",
+      "sousZero": "Le stock de {nom} passera sous zéro. C’est accepté (vente hors ligne), mais une alerte prévient le superviseur.",
+      "motif": "Motif (facultatif)",
+      "motifObligatoire": "Motif (obligatoire)",
+      "motifExemple": {
+        "reception": "Exemple : bon de livraison du fournisseur n° 1234",
+        "transfert": "Exemple : réassort de l’entrepôt de Maradi",
+        "chargement": "Exemple : tournée de la semaine",
+        "dechargement": "Exemple : retour en fin de tournée",
+        "perte": "Exemple : sacs déchirés pendant le transport",
+        "peremption": "Exemple : lot périmé retiré de la vente"
+      },
+      "enregistrer": {
+        "reception": "Enregistrer la réception",
+        "transfert": "Enregistrer le transfert",
+        "chargement": "Enregistrer le chargement",
+        "dechargement": "Enregistrer le déchargement",
+        "perte": "Enregistrer la perte",
+        "peremption": "Enregistrer la péremption"
+      }
+    },
+    "etat": {
+      "title": "État des stocks",
+      "vues": {
+        "tous": "Produits",
+        "rupture": "En rupture",
+        "bas": "Stock bas"
+      },
+      "valeur": "Valeur du stock (coût de revient)",
+      "valeurEntrepot": "Valeur de cet entrepôt (coût de revient)",
+      "recherche": "Nom ou code du produit",
+      "ou": "Entrepôt",
+      "tousEntrepots": "Tous les entrepôts",
+      "exporter": "Exporter",
+      "inventaire": "Inventaire",
+      "mouvement": "Nouveau mouvement",
+      "aucun": "Aucun produit ne correspond.",
+      "colonnes": {
+        "produit": "Produit",
+        "entrepots": "Entrepôts",
+        "commerciaux": "Chez les commerciaux",
+        "revendeurs": "Chez les revendeurs (estimé)",
+        "etat": "État",
+        "valeur": "Valeur"
+      },
+      "seuil": "seuil {quantite}",
+      "etats": {
+        "rupture": "Rupture",
+        "bas": "Stock bas",
+        "ok": "Suffisant"
+      },
+      "legende": "Cliquez sur un produit pour voir où il se trouve. Chez les revendeurs, c’est une estimation : dernier relevé de stock, plus les livraisons, moins les retours.",
+      "csv": {
+        "fichier": "etat-des-stocks",
+        "code": "Code",
+        "produit": "Produit",
+        "unite": "Unité",
+        "seuil": "Seuil de stock bas",
+        "valeur": "Valeur (FCFA)"
+      },
+      "panneau": {
+        "description": "Code {code} · où se trouve ce produit en ce moment",
+        "entrepots": "Dans les entrepôts",
+        "aucunEntrepot": "Aucun stock dans les entrepôts.",
+        "lot": "Lot {numero} · périme le {date}",
+        "sansLot": "Sans lot",
+        "commerciaux": "Chez les commerciaux",
+        "aucunCommercial": "Aucun commercial n’en transporte.",
+        "revendeurs": "Chez les revendeurs",
+        "revendeursAide": "Estimation : dernier relevé, plus les livraisons, moins les retours.",
+        "aucunRevendeur": "Aucun revendeur n’en a, d’après les relevés et les livraisons.",
+        "releve": "Dernier relevé le {date}",
+        "sansReleve": "Pas encore de relevé : livraisons seulement",
+        "mouvements": "Voir les mouvements de ce produit"
+      }
+    },
+    "mouvements": {
+      "title": "Mouvements de stock",
+      "colonnes": {
+        "date": "Date",
+        "type": "Mouvement",
+        "produit": "Produit",
+        "quantite": "Quantité",
+        "trajet": "De → vers",
+        "par": "Par"
+      },
+      "lot": "lot {numero}",
+      "fournisseur": "Fournisseur",
+      "dehors": "Hors stock",
+      "sortie": "Sortie du stock",
+      "groupes": {
+        "label": "Types de mouvements",
+        "tous": "Tous",
+        "entrees": "Entrées (réceptions, retours)",
+        "circulation": "Entre entrepôts et commerciaux",
+        "livraisons": "Livraisons aux revendeurs",
+        "sorties": "Pertes et corrections"
+      },
+      "recherche": "Produit, lot, endroit ou motif",
+      "periodes": {
+        "label": "Période",
+        "aujourdhui": "Aujourd’hui",
+        "semaine": "7 derniers jours",
+        "mois": "Ce mois-ci",
+        "tout": "Toutes les dates"
+      },
+      "filtres": {
+        "plus": "Filtres",
+        "type": "Type de mouvement",
+        "tousTypes": "Tous les types",
+        "endroit": "Endroit",
+        "tousEndroits": "Tous les endroits",
+        "commercial": "{nom} (commercial)",
+        "produit": "Produit",
+        "tousProduits": "Tous les produits",
+        "effacer": "Effacer les filtres"
+      },
+      "exporter": "Exporter",
+      "inventaire": "Inventaire",
+      "ajouter": "Nouveau mouvement",
+      "aucun": "Aucun mouvement pour l’instant.",
+      "aucunFiltre": "Aucun mouvement ne correspond à ces critères.",
+      "legende": "Un mouvement ne se modifie pas et ne se supprime pas. Une erreur se corrige par un mouvement inverse ou par un inventaire.",
+      "csv": {
+        "fichier": "mouvements-de-stock",
+        "code": "Code produit",
+        "lot": "Lot",
+        "unite": "Unité",
+        "de": "De",
+        "vers": "Vers",
+        "motif": "Commande ou motif"
+      }
+    },
+    "lots": {
+      "title": "Lots et péremption",
+      "vues": {
+        "label": "État des lots",
+        "enStock": "Lots en stock",
+        "proche": "Bientôt périmés",
+        "perime": "Périmés",
+        "epuise": "Épuisés"
+      },
+      "recherche": "Lot, produit ou fournisseur",
+      "aucun": "Aucun lot ici.",
+      "colonnes": {
+        "lot": "Lot",
+        "produit": "Produit",
+        "peremption": "Péremption",
+        "reste": "Reste",
+        "ou": "Où",
+        "action": "Action"
+      },
+      "sansDate": "Sans date",
+      "perimeDepuis": "Périmé depuis {jours, plural, one {# jour} other {# jours}}",
+      "dans": "{jours, plural, =0 {Périme aujourd’hui} one {Dans # jour} other {Dans # jours}}",
+      "etats": {
+        "epuise": "Épuisé"
+      },
+      "sortir": "Sortir du stock",
+      "legende": "Quand un lot n’est pas précisé, celui qui périme le premier sort d’abord ; un lot périmé ne part plus que par « Sortir du stock ». Ce qui est déjà chez les revendeurs n’est plus compté ici.",
+      "confirmer": {
+        "title": "Sortir le lot {numero} du stock ?",
+        "description": "Les {quantite} de « {produit} » qui restent dans les entrepôts et chez les commerciaux seront enregistrés en péremption. C’est définitif.",
+        "bouton": "Sortir du stock"
+      }
+    },
+    "entrepots": {
+      "title": "Entrepôts",
+      "entrepots": "Entrepôts",
+      "entrepotsAide": "Les lieux où l’on garde la marchandise. Ce qu’il y a dedans se voit dans « État des stocks » ; ce qui entre et sort, dans « Mouvements ».",
+      "ajouter": "Nouvel entrepôt",
+      "colonnes": {
+        "entrepot": "Entrepôt",
+        "zone": "Zone",
+        "responsable": "Responsable"
+      },
+      "desactive": "Désactivé",
+      "modifier": "Modifier {nom}",
+      "desactiver": "Désactiver",
+      "reactiver": "Réactiver",
+      "confirmerDesactiver": "Désactiver « {nom} » ?",
+      "confirmerReactiver": "Réactiver « {nom} » ?",
+      "confirmerDesactiverAide": "Il ne recevra plus de marchandise. Il doit être vide : transférez d’abord son stock.",
+      "confirmerReactiverAide": "Il pourra de nouveau recevoir de la marchandise.",
+      "formulaire": {
+        "titreNouveau": "Nouvel entrepôt",
+        "titreModifier": "Modifier « {nom} »",
+        "description": "Le stock de l’entrepôt se remplit ensuite par des réceptions et des transferts.",
+        "nom": "Nom",
+        "nomExemple": "Exemple : Entrepôt régional Zinder",
+        "zone": "Zone",
+        "aucuneZone": "Aucune",
+        "region": "Région {nom}",
+        "responsable": "Responsable",
+        "aucunResponsable": "Aucun",
+        "adresse": "Adresse",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "positionAide": "Position GPS facultative : elle place l’entrepôt sur la carte."
+      },
+      "voirStock": "Voir son stock"
+    },
+    "inventaire": {
+      "title": "Inventaire",
+      "description": "Comptez le stock d’un entrepôt ou d’un commercial ; chaque écart devient un ajustement.",
+      "retour": "État des stocks",
+      "ou": "Où comptez-vous ?",
+      "ouAide": "Un entrepôt, ou le stock d’un commercial (par exemple à son retour de tournée).",
+      "choisir": "Choisir un entrepôt ou un commercial",
+      "commercial": "{nom} (commercial)",
+      "succes": "{nombre, plural, =0 {Aucun écart : rien à corriger.} one {# ajustement enregistré.} other {# ajustements enregistrés.}}",
+      "voirMouvements": "Voir les mouvements",
+      "commencer": "Choisissez l’endroit à compter pour commencer.",
+      "lot": "lot {numero} · périme le {date}",
+      "comptage": "Comptage",
+      "comptageAide": "Saisissez ce que vous avez compté. Laissez vide ce que vous n’avez pas compté : rien ne change pour ce produit.",
+      "colonnes": {
+        "produit": "Produit",
+        "theorique": "D’après l’application",
+        "compte": "Compté",
+        "ecart": "Écart"
+      },
+      "choisirProduit": "Choisir le produit trouvé",
+      "lotLabel": "Lot",
+      "sansLot": "Sans lot",
+      "doublon": "Ce produit est déjà dans la liste.",
+      "compteDe": "Quantité comptée : {produit}",
+      "retirer": "Retirer cette ligne",
+      "ajouter": "Ajouter un produit trouvé",
+      "recap": {
+        "title": "Écarts",
+        "comptes": "{comptes} ligne(s) comptée(s) sur {total}.",
+        "aucunEcart": "Aucun écart pour l’instant.",
+        "motif": "Motif (obligatoire s’il y a un écart)",
+        "motifExemple": "Exemple : inventaire de fin de mois",
+        "enregistrer": "{nombre, plural, =0 {Enregistrer les écarts} one {Enregistrer # écart} other {Enregistrer # écarts}}",
+        "aide": "Chaque écart devient un mouvement « ajustement », avec votre nom et le motif."
+      }
     }
   }
 }
