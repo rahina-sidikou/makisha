@@ -19,6 +19,10 @@ import ProduitFichePage from "@/pages/main/catalogue/fiche";
 import { comingSoonPages } from "@/pages/main/coming-soon/data";
 import ComingSoonPage from "@/pages/main/coming-soon/page";
 import CommerciauxPage from "@/pages/main/commerciaux";
+import CreancesPage from "@/pages/main/creances";
+import PaiementsPage from "@/pages/main/paiements";
+import RecuPaiementPage from "@/pages/main/paiements/recu";
+import RelancesPage from "@/pages/main/relances";
 import CommercialFichePage from "@/pages/main/commerciaux/fiche";
 import HomePage from "@/pages/main/home/page";
 import { Error404Page } from "@/pages/main/pages";
@@ -49,6 +53,7 @@ export default function App() {
           path={`${paths.commandes}/:id/document/:type`}
           element={<DocumentCommandePage />}
         />
+        <Route path={`${paths.paiements}/:id/recu`} element={<RecuPaiementPage />} />
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path={paths.profil} element={<ProfilePage />} />
@@ -80,6 +85,9 @@ export default function App() {
           <Route path={paths.stockInventaire} element={<InventairePage />} />
           <Route path={paths.stockLots} element={<LotsPage />} />
           <Route path={paths.entrepots} element={<EntrepotsPage />} />
+          <Route path={paths.paiements} element={<PaiementsPage />} />
+          <Route path={paths.creances} element={<CreancesPage />} />
+          <Route path={paths.relances} element={<RelancesPage />} />
           <Route path={paths.commerciaux} element={<CommerciauxPage />} />
           <Route
             path={`${paths.commerciaux}/:id`}

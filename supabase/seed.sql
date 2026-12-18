@@ -31,6 +31,8 @@ declare
   v_tour1 constant uuid := gen_random_uuid();
   v_tour2 constant uuid := gen_random_uuid();
   v_liv1 constant uuid := gen_random_uuid();
+  v_cmd5 constant uuid := gen_random_uuid();
+  v_cmd6 constant uuid := gen_random_uuid();
   v_r1 constant uuid := gen_random_uuid();
   v_r2 constant uuid := gen_random_uuid();
   v_r3 constant uuid := gen_random_uuid();
@@ -372,6 +374,40 @@ begin
   insert into public.livraisons (commande_id, revendeur_id, livreur_id, date_prevue, statut, motif_echec, notes)
   select c.id, c.revendeur_id, v_c2, v_hier, 'echouee', 'Boutique fermée à notre arrivée', 'Le voisin dit que la gérante est au marché de Zinder'
   from public.commandes c where c.numero like 'S-%';
+
+  -- Paiements : deux vieilles créances (Zinder, Gaya), des encaissements à
+  -- valider (dont un Airtel Money avec la photo du reçu), un confirmé au
+  -- bureau, un rejeté ; puis la base prépare les relances du jour.
+  insert into public.commandes (id, numero, revendeur_id, agent_id, date_commande, saisie_le) values
+    (v_cmd5, 'C02-' || to_char(v_jour - 100, 'YYYY') || '-00001', v_r4, v_c2, v_jour - 100, (v_jour - 100 + time '10:00') at time zone 'Africa/Niamey'),
+    (v_cmd6, 'C04-' || to_char(v_jour - 130, 'YYYY') || '-00002', v_r8, v_c4, v_jour - 130, (v_jour - 130 + time '11:00') at time zone 'Africa/Niamey');
+  insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values
+    (v_cmd5, v_npk, 20, 0), (v_cmd6, v_uree, 10, 0);
+  -- Livrées il y a longtemps, depuis l'entrepôt, bon signé à l'appui.
+  insert into public.livraisons (commande_id, revendeur_id, statut, date_prevue, livree_le, nom_receptionnaire, photo_url) values
+    (v_cmd5, v_r4, 'livree', v_jour - 98, (v_jour - 98 + time '14:00') at time zone 'Africa/Niamey', 'Sani Maazou', '/demo/bon-livraison-signe.svg'),
+    (v_cmd6, v_r8, 'livree', v_jour - 128, (v_jour - 128 + time '15:00') at time zone 'Africa/Niamey', 'Boubacar Djibo', '/demo/bon-livraison-signe.svg');
+
+  insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, recu_url, encaisse_par, encaisse_le, statut, valide_par, valide_le, motif_rejet, notes) values
+    (v_r5, 150000, 'airtel_money', 'AM261218.4471.C03', '/demo/recu-airtel.svg', v_c3, v_t3 + interval '85 minutes',
+     'en_attente', null, null, null, null),
+    (v_r3, 100000, 'orange_money', 'OM-88213904', null, v_sup, (v_hier + time '16:10') at time zone 'Africa/Niamey',
+     'confirme', v_sup, (v_hier + time '16:10') at time zone 'Africa/Niamey', null, 'Payé par le gérant au bureau'),
+    (v_r9, 200000, 'moov_money', 'MV-552190', '/demo/recu-airtel.svg', v_c2, (v_avant_hier + time '10:30') at time zone 'Africa/Niamey',
+     'rejete', v_sup, (v_hier + time '09:00') at time zone 'Africa/Niamey', 'Référence introuvable chez Moov Money', null),
+    (v_r4, 120000, 'especes', null, null, v_sup, (v_jour - 60 + time '09:30') at time zone 'Africa/Niamey',
+     'confirme', v_sup, (v_jour - 60 + time '09:30') at time zone 'Africa/Niamey', null, null);
+  -- Chaque encaissement est réparti sur les commandes les plus anciennes.
+  perform public.imputer_paiement(p.id) from public.paiements p where p.deleted_at is null and p.statut <> 'rejete';
+
+  -- Relances déjà faites : un message envoyé, un appel sans réponse.
+  insert into public.relances (revendeur_id, commande_id, canal, destinataire, message, statut, planifiee_le, envoyee_le, erreur, cree_par)
+  select c.revendeur_id, c.id, x.canal::public.canal_relance, r.telephone, public.message_relance(c.id, false), x.statut::public.statut_relance,
+         now() - make_interval(days => x.jours), case when x.statut = 'envoyee' then now() - make_interval(days => x.jours) end, x.erreur, v_sup
+  from (values (v_cmd4, 'whatsapp', 'envoyee', 10, null), (v_cmd6, 'appel', 'echouee', 3, 'Pas de réponse, rappeler')) as x(commande, canal, statut, jours, erreur)
+  join public.commandes c on c.id = x.commande
+  join public.revendeurs r on r.id = c.revendeur_id;
+  perform public.fn_planifier_relances();
   update public.revendeurs set statut = 'suspendu' where id = v_r8;
 
   -- Les visites avec commande ou encaissement se terminent après ceux-ci.

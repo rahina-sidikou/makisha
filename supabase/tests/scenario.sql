@@ -5,7 +5,7 @@ insert into test.ids (nom) values
   ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
   ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
   ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
-  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4');
+  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4'), ('cmd5'), ('rel2');
 create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
 
 create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
@@ -78,7 +78,7 @@ select test.v('Zones : 8 régions + 63 départements + 5 arrondissements', 'admi
   $$select count(*) filter (where niveau = 'region') || '/' || count(*) filter (where niveau = 'departement') || '/' || count(*) filter (where niveau = 'commune') from public.zones$$, '8/63/5');
 select test.v('Chaque zone rattachée à sa région', 'c1', $$select count(*) from public.zones_regions$$, '76');
 select test.v('Commercial : lit les listes de référence', 'c1',
-  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/8');
+  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/16');
 select test.v('Commercial : n''ajoute pas de zone', 'c1',
   $$insert into public.zones (niveau, nom) values ('region', 'X')$$, 'ERREUR 42501');
 select test.v('Superviseur : ne change pas les paramètres', 'sup',
@@ -166,12 +166,12 @@ select test.v('Ventes du jour : le commercial ne voit pas la marge', 'c1',
 
 -- ------------------------------------------------------------ paiements
 select test.v('Commercial : encaisse 10 000 par Airtel Money', 'c1', $$
-  with x as (insert into public.paiements (id, revendeur_id, montant, mode_code, reference_transaction, encaisse_par)
-    values (:pai1, :rv1, 10000, 'airtel_money', 'TX123', :c1) returning 1) select count(*) from x$$, '1');
+  with x as (insert into public.paiements (id, revendeur_id, montant, mode_code, reference_transaction, encaisse_par, recu_url)
+    values (:pai1, :rv1, 10000, 'airtel_money', 'TX123', :c1, 'recus/tx123.jpg') returning 1) select count(*) from x$$, '1');
 select test.v('Commercial : ne valide pas lui-même un paiement', 'c1',
-  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par, statut) values (:rv1, 5, 'airtel_money', 'TX999', :c1, 'confirme')$$, 'ERREUR 42501');
+  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par, statut, recu_url) values (:rv1, 5, 'airtel_money', 'TX999', :c1, 'confirme', 'recus/tx999.jpg')$$, 'ERREUR 42501');
 select test.v('Même transaction saisie deux fois : refusée', 'c1',
-  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par) values (:rv1, 10000, 'airtel_money', 'TX123', :c1)$$, 'ERREUR 23505');
+  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par, recu_url) values (:rv1, 10000, 'airtel_money', 'TX123', :c1, 'recus/tx123b.jpg')$$, 'ERREUR 23505');
 select test.v('Répartition supérieure au paiement : refusée', 'c1',
   $$insert into public.paiement_affectations (paiement_id, commande_id, montant) values (:pai1, :cmd1, 12000)$$, 'ERREUR 23514');
 select test.v('Répartition sur la commande', 'c1',
@@ -794,6 +794,98 @@ select test.v('Preuves : le livreur accède aux siennes seulement', 'c1', $$
     || '/' || public.preuve_accessible('autre/chose.jpg')$$, 'true/false/false');
 select test.v('Commercial : n''annule pas une tournée', 'c1',
   $$update public.tournees set statut = 'annulee' where nom = 'Test M8'$$, 'ERREUR 42501');
+
+-- --------------------------------------- module 9 : paiements, créances, relances
+select test.v('Mobile Money sur le terrain sans photo du reçu : refusé', 'c1',
+  $$insert into public.paiements (revendeur_id, montant, mode_code, reference_transaction, encaisse_par) values (:rv1, 500, 'orange_money', 'OM-1', :c1)$$, 'ERREUR 23514');
+select test.v('Mobile Money sans référence : refusé', 'sup',
+  $$select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 500, 'mode_code', 'moov_money'))$$, 'ERREUR 23514');
+select test.v('Paiement au bureau : réservé au siège', 'c1',
+  $$select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 1, 'mode_code', 'especes'))$$, 'ERREUR 42501');
+select test.v('Paiement de 1 FCFA reçu au bureau', 'sup', $$
+  select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 1, 'mode_code', 'especes', 'notes', 'm9-a')) is not null$$, 'true');
+select test.v('… confirmé d''office, reçu numéroté', 'sup', $$
+  select statut || '/' || (numero like 'R-%') || '/' || (valide_par = :sup) from public.paiements where notes = 'm9-a'$$, 'confirme/true/true');
+select test.v('… réparti d''office sur la commande la plus ancienne', 'sup', $$
+  select (select a.commande_id from public.paiement_affectations a where a.paiement_id = (select id from public.paiements where notes = 'm9-a'))
+    = (select c.id from public.commandes_a_payer c where c.revendeur_id = :rv1 order by c.date_echeance nulls last, c.date_commande, c.numero limit 1)$$,
+  'true');
+select test.v('Commande en retard de 10 jours (1 sac)', 'sup', $$
+  with a as (insert into public.commandes (id, revendeur_id, agent_id, date_echeance) values (:cmd5, :rv1, :c1, public.aujourdhui() - 10) returning 1),
+       b as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) select :cmd5, :prod, 1, 0 from a returning 1)
+  select count(*) from b$$, '1');
+select test.v('Préparation quotidienne des relances', 'postgres', $$select public.fn_planifier_relances() > 0$$, 'true');
+select test.v('… une relance WhatsApp pour la commande en retard, avec le bon message', 'sup', $$
+  select count(*) || '/' || bool_and(x.canal = 'whatsapp' and x.message like '%' || c.numero || '%' and x.message like '%10 jours%')
+  from public.relances x join public.commandes c on c.id = x.commande_id where x.commande_id = :cmd5$$, '1/true');
+select test.v('… et une alerte « impayé »', 'sup',
+  $$select count(*) from public.alertes where type = 'impaye' and commande_id = :cmd5 and statut = 'ouverte'$$, '1');
+select test.v('Le lendemain, pas de relance en double', 'postgres', $$
+  select public.fn_planifier_relances() >= 0 and (select count(*) from public.relances where commande_id = :cmd5) = 1$$, 'true');
+select test.v('Relance : le commercial ne la programme pas', 'c1',
+  $$insert into public.relances (revendeur_id, commande_id, canal, destinataire, message) values (:rv1, :cmd5, 'appel', '90000001', 'Bonjour')$$, 'ERREUR 42501');
+select test.v('Le siège programme un appel', 'sup', $$
+  with x as (insert into public.relances (id, revendeur_id, commande_id, canal, destinataire, message, planifiee_le)
+    values (:rel2, :rv1, :cmd5, 'appel', '90000001', 'Appeler le gérant', now() + interval '2 days') returning 1) select count(*) from x$$, '1');
+select test.v('Relance envoyée en un clic : date d''envoi notée', 'sup', $$
+  with x as (update public.relances set statut = 'envoyee' where commande_id = :cmd5 and canal = 'whatsapp' returning envoyee_le is not null as ok)
+  select string_agg(ok::text, ',') from x$$, 'true');
+select test.v('Relance échouée sans raison : refusée', 'sup',
+  $$update public.relances set statut = 'echouee' where id = :rel2$$, 'ERREUR 23514');
+select test.v('Le revendeur paie la commande au bureau', 'sup', $$
+  select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', (select montant_total from public.commandes where id = :cmd5), 'mode_code', 'especes'),
+    jsonb_build_array(jsonb_build_object('commande_id', :cmd5, 'montant', (select montant_total from public.commandes where id = :cmd5)))) is not null$$, 'true');
+select test.v('… les relances prévues s''arrêtent et l''alerte se ferme', 'sup', $$
+  select (select statut::text from public.relances where id = :rel2) || '/' || (select statut::text from public.alertes where type = 'impaye' and commande_id = :cmd5)$$,
+  'annulee/resolue');
+select test.v('Espèces encaissées par le commercial : à reverser', 'c1', $$
+  with x as (insert into public.paiements (revendeur_id, montant, mode_code, encaisse_par) values (:rv1, 5000, 'especes', :c1) returning 1) select count(*) from x$$, '1');
+select test.v('… comptées dans les espèces à reverser', 'sup',
+  $$select montant >= 5000 from public.especes_a_reverser where agent_id = :c1$$, 'true');
+select test.v('Gros paiement au bureau', 'sup', $$
+  select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 100000000, 'mode_code', 'especes', 'notes', 'm9-b')) is not null$$, 'true');
+select test.v('… tout le dû est réglé, le surplus reste à répartir', 'sup',
+  $$select non_reparti > 0 from public.paiements_liste where notes = 'm9-b'$$, 'true');
+select test.v('… plus aucune commande à payer chez ce revendeur', 'sup',
+  $$select count(*) from public.commandes_a_payer where revendeur_id = :rv1$$, '0');
+select test.v('Rejet sans motif : refusé', 'sup',
+  $$update public.paiements set statut = 'rejete' where notes = 'm9-b'$$, 'ERREUR 23514');
+select test.v('Rejet avec motif', 'sup', $$
+  with x as (update public.paiements set statut = 'rejete', motif_rejet = 'Billets refusés par la banque' where notes = 'm9-b' returning 1)
+  select count(*) from x$$, '1');
+select test.v('… les commandes redeviennent impayées', 'sup',
+  $$select count(*) > 0 from public.commandes_a_payer where revendeur_id = :rv1$$, 'true');
+select test.v('Un encaissement rejeté ne revient pas « en attente »', 'sup',
+  $$update public.paiements set statut = 'en_attente' where notes = 'm9-b'$$, 'ERREUR 23514');
+select test.v('Paiement de 3 FCFA dont 1 sur la plus ancienne commande', 'sup', $$
+  select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 3, 'mode_code', 'especes', 'notes', 'm9-c'),
+    jsonb_build_array(jsonb_build_object('montant', 1, 'commande_id',
+      (select c.id from public.commandes_a_payer c where c.revendeur_id = :rv1 order by c.date_echeance nulls last, c.date_commande, c.numero limit 1))))
+  is not null$$, 'true');
+select test.v('« Répartir » complète la même commande', 'sup',
+  $$select public.imputer_paiement((select id from public.paiements where notes = 'm9-c')) = 2$$, 'true');
+select test.v('… une seule ligne de 3 FCFA', 'sup', $$
+  select count(*) || '/' || sum(montant)::int from public.paiement_affectations
+  where paiement_id = (select id from public.paiements where notes = 'm9-c') and deleted_at is null$$, '1/3');
+select test.v('Relance préparée par Makisha pour la plus ancienne commande', 'postgres', $$
+  with x as (insert into public.relances (revendeur_id, commande_id, canal, destinataire, message)
+    select :rv1, c.id, 'whatsapp', '90000099', 'ancien message' from public.commandes_a_payer c
+    where c.revendeur_id = :rv1 order by c.date_echeance nulls last, c.date_commande, c.numero limit 1
+    returning cree_par is null as auto) select string_agg(auto::text, ',') from x$$, 'true');
+select test.v('Paiement partiel de cette commande', 'sup', $$
+  select public.enregistrer_paiement(jsonb_build_object('revendeur_id', :rv1, 'montant', 1, 'mode_code', 'especes'),
+    jsonb_build_array(jsonb_build_object('montant', 1, 'commande_id', (select commande_id from public.relances where destinataire = '90000099'))))
+  is not null$$, 'true');
+select test.v('… le message préparé annonce le nouveau reste', 'sup',
+  $$select message like '%FCFA%' from public.relances where destinataire = '90000099'$$, 'true');
+select test.v('Relance envoyée à la main pour la même commande', 'sup', $$
+  with x as (insert into public.relances (revendeur_id, commande_id, canal, destinataire, message, statut)
+    select revendeur_id, commande_id, 'sms', '90000098', 'Relance faite au bureau', 'envoyee' from public.relances where destinataire = '90000099'
+    returning 1) select count(*) from x$$, '1');
+select test.v('… celle préparée le même jour est annulée', 'sup',
+  $$select statut || '/' || erreur from public.relances where destinataire = '90000099'$$, 'annulee/Déjà relancé');
+select test.v('Créances : le revendeur figure avec son dû', 'sup',
+  $$select total_du > 0 from public.creances_liste where revendeur_id = :rv1$$, 'true');
 
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',

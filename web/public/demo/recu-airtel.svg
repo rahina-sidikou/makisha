@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">
+  <rect width="360" height="640" rx="28" fill="#1f2937"/>
+  <rect x="14" y="40" width="332" height="560" rx="12" fill="#f3f4f6"/>
+  <rect x="14" y="40" width="332" height="56" rx="12" fill="#e11d2a"/>
+  <text x="34" y="76" font-family="Arial" font-size="18" font-weight="bold" fill="#fff">Airtel Money</text>
+  <text x="326" y="76" font-family="Arial" font-size="12" text-anchor="end" fill="#fde2e4">Exemple de démonstration</text>
+  <rect x="34" y="124" width="292" height="230" rx="14" fill="#fff" stroke="#e5e7eb"/>
+  <text x="50" y="154" font-family="Arial" font-size="13" fill="#111827">Transfert effectué avec succès.</text>
+  <text x="50" y="184" font-family="Arial" font-size="13" fill="#374151">Montant : 150 000 FCFA</text>
+  <text x="50" y="208" font-family="Arial" font-size="13" fill="#374151">Vers : MAKISHA SARL</text>
+  <text x="50" y="232" font-family="Arial" font-size="13" fill="#374151">De : Dépôt Madarounfa Centre</text>
+  <text x="50" y="256" font-family="Arial" font-size="13" fill="#374151">Réf : AM261218.4471.C03</text>
+  <text x="50" y="280" font-family="Arial" font-size="13" fill="#374151">Frais : 0 FCFA</text>
+  <text x="50" y="320" font-family="Arial" font-size="11" fill="#6b7280">Merci d’utiliser Airtel Money.</text>
+</svg>

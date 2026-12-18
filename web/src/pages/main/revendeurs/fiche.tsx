@@ -17,6 +17,8 @@ import { Link, useParams } from "react-router";
 import type { RevendeurAction, RevendeurActionType } from "./data";
 import { EtatBadge, NiveauBadge } from "./etat-badge";
 import { FicheCommandes } from "./fiche-commandes";
+import { FichePaiements } from "./fiche-paiements";
+import { FicheRelances } from "./fiche-relances";
 import { FicheResume } from "./fiche-resume";
 import { FicheStock } from "./fiche-stock";
 import { FicheVisites } from "./fiche-visites";
@@ -162,6 +164,8 @@ export default function RevendeurFichePage() {
                 <TabsTrigger value="resume">{tFiche("onglets.resume")}</TabsTrigger>
                 <TabsTrigger value="visites">{tFiche("onglets.visites")}</TabsTrigger>
                 <TabsTrigger value="commandes">{tFiche("onglets.commandes")}</TabsTrigger>
+                <TabsTrigger value="paiements">{tFiche("onglets.paiements")}</TabsTrigger>
+                <TabsTrigger value="relances">{tFiche("onglets.relances")}</TabsTrigger>
                 <TabsTrigger value="stock">{tFiche("onglets.stock")}</TabsTrigger>
               </TabsList>
             </div>
@@ -177,6 +181,12 @@ export default function RevendeurFichePage() {
             </TabsContent>
             <TabsContent value="commandes">
               <FicheCommandes revendeurId={revendeur.id} />
+            </TabsContent>
+            <TabsContent value="paiements">
+              <FichePaiements revendeur={revendeur} onChanged={reload} />
+            </TabsContent>
+            <TabsContent value="relances">
+              <FicheRelances revendeurId={revendeur.id} />
             </TabsContent>
             <TabsContent value="stock">
               <FicheStock revendeurId={revendeur.id} />

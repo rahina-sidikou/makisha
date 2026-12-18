@@ -52,3 +52,6 @@ export const tourneeNouvellePath = `${paths.tournees}/nouvelle`;
 export const tourneePath = (id: string) => `${paths.tournees}/${id}`;
 export const tourneeModifierPath = (id: string) => `${paths.tournees}/${id}/modifier`;
 export const livraisonsPath = `${paths.tournees}?vue=livraisons`;
+
+/** Reçu imprimable d'un encaissement. */
+export const recuPath = (id: string) => `${paths.paiements}/${id}/recu`;

@@ -1,5 +1,9 @@
 import { PaiementBadge, StatutCommandeBadge } from "@/components/shared/commandes/badges";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StatutPaiementBadge } from "@/components/shared/paiements/badges";
+import { PaiementPanneau } from "@/components/shared/paiements/paiement-panneau";
+import { RelanceDialog, type CibleRelance } from "@/components/shared/paiements/relance-dialog";
+import { SaisiePaiementDialog } from "@/components/shared/paiements/saisie-paiement-dialog";
 import { LoadFailure } from "@/components/shared/load-failure";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
@@ -50,6 +54,9 @@ export default function CommandeFichePage() {
   const [annulationOpen, setAnnulationOpen] = useState(false);
   const [livraisonOuverte, setLivraisonOuverte] = useState<string | null>(null);
   const [planifierOpen, setPlanifierOpen] = useState(false);
+  const [paiementOuvert, setPaiementOuvert] = useState<string | null>(null);
+  const [saisieOpen, setSaisieOpen] = useState(false);
+  const [relance, setRelance] = useState<CibleRelance | null>(null);
 
   const commande = data?.commande ?? null;
   const modifiable = commande !== null && ["devis", "confirmee", "en_preparation"].includes(commande.statut);
@@ -295,16 +302,53 @@ export default function CommandeFichePage() {
                   {data.paiements.length === 0 ? (
                     <p className="text-xs text-gray-500 dark:text-gray-400">{tFiche("paiement.aucun")}</p>
                   ) : (
-                    <ul className="grid gap-1.5 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">
+                    <ul className="grid gap-1 border-t border-gray-200 pt-3 text-sm dark:border-gray-800">
                       {data.paiements.map((p) => (
-                        <li key={p.id} className="flex justify-between gap-3">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            {formatDate(p.encaisse_le)} · {p.mode}
-                          </span>
-                          <span className="tabular-nums">{formatMontant(p.montant)}</span>
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            onClick={() => setPaiementOuvert(p.paiement_id)}
+                            className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                          >
+                            <span className="text-gray-600 dark:text-gray-400">
+                              {formatDate(p.encaisse_le)} · {p.mode}
+                              {p.statut !== "confirme" && (
+                                <span className="ms-1.5 inline-block align-middle">
+                                  <StatutPaiementBadge statut={p.statut} />
+                                </span>
+                              )}
+                            </span>
+                            <span className="tabular-nums">{formatMontant(p.montant)}</span>
+                          </button>
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {commande.reste_du > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" onClick={() => setSaisieOpen(true)}>
+                        {tFiche("paiement.enregistrer")}
+                      </Button>
+                      {commande.date_echeance && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setRelance({
+                              revendeurId: commande.revendeur_id,
+                              revendeurNom: commande.revendeur_nom,
+                              telephone: commande.revendeur_telephone,
+                              commandeId: commande.id,
+                              commandeNumero: commande.numero,
+                              avant: !commande.en_retard,
+                            })
+                          }
+                        >
+                          {tFiche(commande.en_retard ? "paiement.relancer" : "paiement.rappeler")}
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </Card>
               )}
@@ -351,6 +395,18 @@ export default function CommandeFichePage() {
           </div>
 
           <LivraisonPanneau livraisonId={livraisonOuverte} onClose={() => setLivraisonOuverte(null)} onChanged={reload} />
+          <PaiementPanneau paiementId={paiementOuvert} onClose={() => setPaiementOuvert(null)} onChanged={reload} />
+          <SaisiePaiementDialog
+            open={saisieOpen}
+            onOpenChange={setSaisieOpen}
+            revendeurId={commande.revendeur_id}
+            commandeId={commande.id}
+            onDone={(id) => {
+              reload();
+              setPaiementOuvert(id);
+            }}
+          />
+          <RelanceDialog cible={relance} onClose={() => setRelance(null)} onDone={reload} />
           <PlanifierDialog
             open={planifierOpen}
             onOpenChange={setPlanifierOpen}

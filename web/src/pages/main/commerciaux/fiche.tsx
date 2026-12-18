@@ -3,7 +3,6 @@ import { StatutBadge } from "@/components/shared/comptes/statut-badge";
 import { LoadFailure } from "@/components/shared/load-failure";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,14 +23,10 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { CommercialDialogs } from "./commercial-dialogs";
 import { CommercialMenu } from "./commercial-menu";
-import {
-  ongletsAVenir,
-  type CommercialAction,
-  type CommercialActionType,
-  type OngletAVenir,
-} from "./data";
+import { type CommercialAction, type CommercialActionType } from "./data";
 import { FicheCommandes } from "./fiche-commandes";
 import { FicheJournees } from "./fiche-journees";
+import { FichePaiements } from "./fiche-paiements";
 import { FichePortefeuille } from "./fiche-portefeuille";
 import { FicheResume } from "./fiche-resume";
 import { FicheStock } from "./fiche-stock";
@@ -255,6 +250,10 @@ export default function CommercialFichePage() {
               <FicheCommandes agentId={commercial.id} />
             </TabsContent>
 
+            <TabsContent value="paiements">
+              <FichePaiements agentId={commercial.id} />
+            </TabsContent>
+
             <TabsContent value="stock">
               <FicheStock agentId={commercial.id} />
             </TabsContent>
@@ -272,11 +271,6 @@ export default function CommercialFichePage() {
               />
             </TabsContent>
 
-            {Object.values(ongletsAVenir).map((onglet) => (
-              <TabsContent key={onglet.key} value={onglet.key}>
-                <OngletAVenirCard onglet={onglet} />
-              </TabsContent>
-            ))}
           </Tabs>
 
           <CommercialDialogs
@@ -291,29 +285,5 @@ export default function CommercialFichePage() {
         </div>
       )}
     </>
-  );
-}
-
-/** Onglet dont le contenu arrive avec un module suivant : on dit lequel et ce qu'il montrera. */
-function OngletAVenirCard({ onglet }: { onglet: OngletAVenir }) {
-  const t = useTranslations("commerciaux.fiche");
-  const tSoon = useTranslations("comingSoon");
-  const Icon = onglet.icon;
-
-  return (
-    <Card className="items-center py-12 text-center sm:py-16">
-      <span className="flex size-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
-        <Icon className="size-8" />
-      </span>
-      <Badge variant="light" color="warning">
-        {tSoon("badge")}
-      </Badge>
-      <p className="max-w-xl text-base text-gray-700 dark:text-gray-300">
-        {t(`soonDetails.${onglet.key}`)}
-      </p>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        {t("soon", { module: onglet.module })}
-      </p>
-    </Card>
   );
 }

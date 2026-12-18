@@ -133,7 +133,6 @@ export function FicheResume({ revendeur, echeances, onPosition }: FicheResumePro
               value={revendeur.derniere_visite_le ? formatDepuis(revendeur.derniere_visite_le) : t("activite.jamais")}
             />
           </dl>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t("aVenir")}</p>
         </Card>
       </div>
 

@@ -399,11 +399,6 @@
         "portefeuille": "Portefeuille",
         "tournees": "Tournées"
       },
-      "soon": "Cet onglet sera rempli au module {module}.",
-      "soonDetails": {
-        "paiements": "Les encaissements faits par ce commercial et ses reversements au siège.",
-        "tournees": "Les tournées préparées pour ce commercial et leur avancement."
-      },
       "stats": {
         "caDay": "CA du jour",
         "caMonth": "CA du mois",
@@ -507,6 +502,12 @@
         },
         "arretsValeur": "{faits} faits sur {total}{sautes, plural, =0 {} one {, # sauté} other {, # sautés}}",
         "livraisonsValeur": "{livrees} sur {total}"
+      },
+      "paiements": {
+        "especes": "Espèces à reverser au siège : {montant} ({nombre, plural, one {# encaissement} other {# encaissements}} depuis le {date}).",
+        "rienAReverser": "Aucune espèce à reverser au siège.",
+        "aValider": "{nombre, plural, one {# encaissement attend d’être validé au siège.} other {# encaissements attendent d’être validés au siège.}}",
+        "aucun": "Aucun encaissement fait par ce commercial."
       }
     }
   },
@@ -1016,9 +1017,10 @@
         "resume": "Résumé",
         "visites": "Visites",
         "commandes": "Commandes",
+        "paiements": "Paiements",
+        "relances": "Relances",
         "stock": "Stock estimé"
       },
-      "aVenir": "Paiements, relances et documents s’ajouteront à cette fiche avec leurs modules.",
       "credit": {
         "title": "Crédit",
         "utilise": "Crédit utilisé",
@@ -1060,7 +1062,16 @@
         "jamais": "Jamais",
         "mouvements": "Livraisons et retours",
         "aucunMouvement": "Aucune livraison ni aucun retour pour l’instant."
-      }
+      },
+      "paiements": {
+        "doit": "Doit {montant}",
+        "retard": "dont {montant} en retard",
+        "relancer": "Relancer",
+        "rappeler": "Rappeler l’échéance",
+        "ajouter": "Enregistrer un paiement",
+        "aucun": "Aucun paiement reçu de ce revendeur."
+      },
+      "aucuneRelance": "Aucune relance envoyée à ce revendeur."
     }
   },
   "catalogue": {
@@ -1525,7 +1536,10 @@
         "paye": "Déjà payé",
         "reste": "Reste à payer",
         "echeance": "À payer avant le",
-        "aucun": "Aucun paiement rattaché pour l’instant (module Paiements)."
+        "aucun": "Aucun paiement pour l’instant.",
+        "enregistrer": "Enregistrer un paiement",
+        "relancer": "Relancer",
+        "rappeler": "Rappeler l’échéance"
       },
       "livraison": {
         "title": "Livraison",
@@ -2152,6 +2166,298 @@
       "sansEntrepotAide": "Sans entrepôt de départ, le véhicule ne pourra pas être chargé depuis l’application.",
       "enregistrer": "Enregistrer la tournée",
       "incomplet": "Choisissez le jour, le commercial et au moins un arrêt."
+    }
+  },
+  "paiements": {
+    "title": "Paiements",
+    "recherche": "Reçu, revendeur, référence ou téléphone",
+    "exporter": "Exporter",
+    "ajouter": "Paiement reçu au bureau",
+    "aucun": "Aucun paiement enregistré pour l’instant.",
+    "aucunFiltre": "Aucun paiement ne correspond à ces filtres.",
+    "statuts": {
+      "en_attente": "À valider",
+      "confirme": "Confirmé",
+      "rejete": "Rejeté"
+    },
+    "vues": {
+      "label": "Filtrer les paiements",
+      "tous": "Tous les paiements",
+      "aValider": "À valider",
+      "confirmes": "Confirmés",
+      "rejetes": "Rejetés",
+      "especes": "Espèces à reverser"
+    },
+    "filtres": {
+      "plus": "Filtres",
+      "mode": "Mode de paiement",
+      "tousModes": "Tous les modes",
+      "par": "Encaissé par",
+      "tousPar": "Bureau et commerciaux",
+      "effacer": "Effacer les filtres"
+    },
+    "colonnes": {
+      "recu": "Reçu",
+      "revendeur": "Revendeur",
+      "montant": "Montant",
+      "mode": "Mode",
+      "par": "Encaissé par",
+      "statut": "Statut",
+      "bureau": "Bureau"
+    },
+    "especes": {
+      "aide": "Espèces encaissées par les commerciaux et pas encore remises au siège.",
+      "commerciaux": "{nombre, plural, =0 {aucun commercial} one {# commercial} other {# commerciaux}}",
+      "aucune": "Aucune espèce à reverser.",
+      "commercial": "Commercial",
+      "montant": "À reverser",
+      "nombre": "Encaissements",
+      "depuis": "Le plus ancien"
+    },
+    "csv": {
+      "fichier": "paiements",
+      "numero": "Reçu",
+      "date": "Date",
+      "revendeur": "Revendeur",
+      "montant": "Montant (FCFA)",
+      "mode": "Mode",
+      "reference": "Référence",
+      "par": "Encaissé par",
+      "statut": "Statut",
+      "reparti": "Réparti sur les commandes (FCFA)",
+      "motif": "Motif du rejet"
+    },
+    "echecs": {
+      "refuse": "Vous n’avez pas le droit de faire cette action."
+    },
+    "panneau": {
+      "introuvable": "Ce paiement est introuvable.",
+      "titre": "Paiement {numero}",
+      "mode": "Mode",
+      "reference": "Référence",
+      "encaisse": "Encaissé par",
+      "bureau": "Bureau",
+      "telephone": "Téléphone du payeur",
+      "confirmePar": "Confirmé par",
+      "rejetePar": "Rejeté par",
+      "motifRejet": "Rejeté : {motif}",
+      "photo": "Photo du reçu",
+      "photoAlt": "Photo du reçu de paiement",
+      "sansPhoto": "Pas de photo du reçu.",
+      "repartition": "Commandes payées",
+      "aucuneRepartition": "Pas encore réparti sur une commande.",
+      "nonReparti": "{montant} pas encore réparti (avance).",
+      "repartir": "Répartir sur les plus anciennes",
+      "confirmer": "Confirmer",
+      "rejeter": "Rejeter",
+      "recu": "Reçu à imprimer",
+      "confirmerTitre": "Confirmer ce paiement de {montant} ?",
+      "confirmerEspeces": "Les espèces ont bien été remises au siège.",
+      "confirmerTransaction": "La transaction {reference} apparaît bien sur le relevé du compte.",
+      "repartitionRejete": "Ne compte plus pour ces commandes",
+      "rienARepartir": "Ce revendeur ne doit plus rien : le montant reste en avance."
+    },
+    "rejet": {
+      "titre": "Rejeter ce paiement",
+      "description": "Le montant ne comptera plus comme payé : les commandes redeviennent dues.",
+      "motif": "Motif",
+      "motifExemple": "Ex. : transaction introuvable sur le relevé",
+      "bouton": "Rejeter le paiement"
+    },
+    "saisie": {
+      "titre": "Paiement reçu au bureau",
+      "description": "Le paiement est confirmé tout de suite et réparti sur ce que le revendeur doit.",
+      "revendeur": "Revendeur",
+      "recherche": "Nom, code ou téléphone",
+      "changer": "Changer",
+      "doit": "Doit {montant}",
+      "montant": "Montant (FCFA)",
+      "mode": "Mode de paiement",
+      "reference": "Référence de la transaction",
+      "referenceFacultative": "Référence (facultatif)",
+      "telephone": "Téléphone du payeur",
+      "date": "Reçu le",
+      "notes": "Note (facultatif)",
+      "repartition": "Sur quelles commandes ?",
+      "aideAuto": "Les plus anciennes d’abord",
+      "aideCommande": "Cette commande d’abord",
+      "automatique": "Revenir au calcul automatique",
+      "rienDu": "Ce revendeur ne doit rien : le paiement sera gardé en avance.",
+      "reste": "Reste {montant}",
+      "echeance": "échéance {date}",
+      "partDe": "Montant pour {numero}",
+      "trop": "La répartition dépasse le montant reçu ou ce qui reste à payer.",
+      "avance": "{montant} resteront en avance, à répartir plus tard.",
+      "enregistrer": "Enregistrer le paiement"
+    },
+    "recu": {
+      "introuvable": "Ce reçu est introuvable.",
+      "titre": "Reçu {numero}",
+      "entete": "Reçu de paiement",
+      "recuDe": "Reçu de",
+      "somme": "La somme de",
+      "mode": "Payé par {mode}",
+      "reference": "réf. {reference}",
+      "encaissePar": "Encaissé par {nom}",
+      "auBureau": "Reçu au bureau",
+      "avance": "Dont {montant} gardés en avance.",
+      "colonnes": {
+        "commande": "Commande",
+        "montant": "Payé",
+        "reste": "Reste dû"
+      },
+      "signatures": {
+        "caisse": "Pour l’entreprise",
+        "client": "Le revendeur"
+      }
+    }
+  },
+  "creances": {
+    "title": "Créances",
+    "recherche": "Revendeur, code ou téléphone",
+    "commercial": "Commercial",
+    "tousCommerciaux": "Tous les commerciaux",
+    "exporter": "Exporter",
+    "aucune": "Aucun revendeur ne doit d’argent.",
+    "aucuneFiltre": "Rien ne correspond à ces filtres.",
+    "revendeursCount": "{nombre, plural, =0 {aucun revendeur} one {# revendeur} other {# revendeurs}}",
+    "tranches": {
+      "label": "Ancienneté des sommes dues",
+      "tout": "Total dû",
+      "aEchoir": "Pas encore échu",
+      "r30": "1 à 30 jours de retard",
+      "r60": "31 à 60 jours",
+      "r90": "61 à 90 jours",
+      "plus": "Plus de 90 jours"
+    },
+    "onglets": {
+      "revendeurs": "Par revendeur",
+      "echeancier": "Échéancier"
+    },
+    "colonnes": {
+      "revendeur": "Revendeur",
+      "du": "Doit",
+      "retard": "En retard",
+      "anciennete": "Ancienneté",
+      "relance": "Dernière relance",
+      "echeance": "Échéance",
+      "commande": "Commande",
+      "reste": "Reste à payer",
+      "actions": "Actions"
+    },
+    "suspendu": "Suspendu",
+    "plafond": "plafond {montant}",
+    "joursRetard": "{jours, plural, one {# jour de retard} other {# jours de retard}}",
+    "prochaine": "Prochaine échéance le {date}",
+    "aVenir": "À venir",
+    "jamais": "Jamais",
+    "bureau": "Bureau",
+    "sur": "sur {montant}",
+    "relancer": "Relancer",
+    "rappeler": "Rappeler",
+    "legende": "Barre d’ancienneté : gris = pas encore échu, jaune = 1 à 30 jours de retard, orange = 31 à 60, rouge = 61 à 90, rouge foncé = plus de 90. Pour suspendre un revendeur ou changer son plafond, ouvrez sa fiche.",
+    "csv": {
+      "fichier": "creances",
+      "revendeur": "Revendeur",
+      "code": "Code",
+      "zone": "Zone",
+      "commercial": "Commercial",
+      "total": "Total dû (FCFA)",
+      "aEchoir": "Pas encore échu",
+      "r30": "1-30 jours",
+      "r60": "31-60 jours",
+      "r90": "61-90 jours",
+      "plus": "+90 jours",
+      "joursMax": "Plus grand retard (jours)",
+      "derniereRelance": "Dernière relance"
+    }
+  },
+  "relances": {
+    "title": "Relances",
+    "recherche": "Revendeur, commande ou téléphone",
+    "canal": "Canal",
+    "tousCanaux": "Tous les canaux",
+    "modelesBouton": "Messages et rythme",
+    "aide": "Chaque matin, Makisha prépare un rappel {avant, plural, =0 {le jour de l’échéance} one {# jour avant l’échéance} other {# jours avant l’échéance}}, puis une relance tous les {intervalle} jours tant que la commande n’est pas payée. Cliquez « Envoyer » : WhatsApp ou le SMS s’ouvre avec le message déjà écrit.",
+    "aucune": "Aucune relance pour l’instant.",
+    "rienAEnvoyer": "Rien à envoyer aujourd’hui.",
+    "aucuneFiltre": "Aucune relance ne correspond à ces filtres.",
+    "refuse": "Vous n’avez pas le droit de faire cette action.",
+    "reste": "Reste {montant}",
+    "payee": "Payée",
+    "general": "Toutes ses dettes",
+    "statuts": {
+      "planifiee": "À envoyer",
+      "envoyee": "Envoyée",
+      "echouee": "Échouée",
+      "annulee": "Annulée"
+    },
+    "canaux": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "appel": "Appel"
+    },
+    "vues": {
+      "label": "Filtrer les relances",
+      "aEnvoyer": "À envoyer",
+      "programmees": "Programmées",
+      "envoyees": "Envoyées",
+      "echouees": "Échouées",
+      "toutes": "Toutes"
+    },
+    "colonnes": {
+      "quand": "Date",
+      "revendeur": "Revendeur",
+      "objet": "Commande",
+      "message": "Message",
+      "statut": "Statut",
+      "actions": "Actions"
+    },
+    "actions": {
+      "envoyer": "Envoyer",
+      "appeler": "Appeler",
+      "menu": "Autres actions pour {revendeur}",
+      "echec": "N’a pas pu être envoyée",
+      "annuler": "Annuler la relance",
+      "reessayer": "Réessayer"
+    },
+    "annulation": {
+      "titre": "Annuler cette relance ?",
+      "description": "La relance à {revendeur} ne sera pas envoyée."
+    },
+    "echec": {
+      "titre": "Relance non envoyée",
+      "description": "Notez pourquoi : la relance passe en « Échouée » et pourra être refaite.",
+      "motif": "Motif",
+      "exemple": "Ex. : numéro injoignable",
+      "bouton": "Enregistrer"
+    },
+    "dialog": {
+      "titre": "Relancer {revendeur}",
+      "titreRappel": "Rappeler l’échéance à {revendeur}",
+      "description": "Le message part par WhatsApp, SMS ou un appel, aujourd’hui ou à une date choisie.",
+      "descriptionCommande": "Pour la commande {numero}. Le message est écrit dans la langue du revendeur ; vous pouvez le modifier.",
+      "canal": "Canal",
+      "destinataire": "Numéro",
+      "quand": "Quand",
+      "message": "Message",
+      "messageAppel": "Ce qu’il faut dire",
+      "envoyer": "Envoyer maintenant",
+      "appeler": "Appeler maintenant",
+      "programmer": "Programmer",
+      "refuse": "Vous n’avez pas le droit de programmer une relance."
+    },
+    "modeles": {
+      "titre": "Messages et rythme des relances",
+      "description": "Les rappels et relances préparés chaque matin utilisent ces messages, dans la langue du revendeur.",
+      "joursAvant": "Rappel, nombre de jours avant l’échéance",
+      "intervalle": "Relance tous les … jours après l’échéance",
+      "avant": "Rappel avant l’échéance",
+      "apres": "Relance après l’échéance",
+      "repliFrancais": "Laissé vide, le message en français est utilisé.",
+      "variables": "Mots remplacés automatiquement : {liste}.",
+      "enregistrer": "Enregistrer",
+      "refuse": "Seul l’administrateur peut modifier ces messages."
     }
   }
 }

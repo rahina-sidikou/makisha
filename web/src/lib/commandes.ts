@@ -79,6 +79,7 @@ export interface LigneCommande {
 
 export interface PaiementCommande {
   id: string;
+  paiement_id: string;
   montant: number;
   numero: string | null;
   encaisse_le: string;
