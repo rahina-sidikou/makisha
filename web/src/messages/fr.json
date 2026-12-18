@@ -1360,5 +1360,249 @@
       "date": "Choisissez une date.",
       "dateFin": "La fin doit venir après le début."
     }
+  },
+  "commandes": {
+    "title": "Commandes",
+    "recherche": "Numéro, revendeur ou téléphone",
+    "ajouter": "Nouvelle commande",
+    "exporter": "Exporter",
+    "aucune": "Aucune commande pour l’instant.",
+    "aucuneFiltre": "Aucune commande ne correspond à ces critères.",
+    "bureau": "Bureau (siège)",
+    "types": {
+      "prevente": "Prévente",
+      "vente_directe": "Vente directe"
+    },
+    "statuts": {
+      "devis": "Devis",
+      "confirmee": "Confirmée",
+      "en_preparation": "En préparation",
+      "en_livraison": "En livraison",
+      "livree": "Livrée",
+      "annulee": "Annulée"
+    },
+    "paiements": {
+      "impaye": "Non payée",
+      "partiel": "Payée en partie",
+      "paye": "Payée",
+      "retard": "Paiement en retard"
+    },
+    "vues": {
+      "label": "Filtres rapides",
+      "toutes": "Toutes",
+      "devis": "Devis en attente",
+      "aPreparer": "À préparer",
+      "enPreparation": "En préparation",
+      "retard": "Paiements en retard"
+    },
+    "periodes": {
+      "label": "Période",
+      "aujourdhui": "Aujourd’hui",
+      "semaine": "7 derniers jours",
+      "mois": "Ce mois-ci",
+      "tout": "Toutes les dates"
+    },
+    "filtres": {
+      "plus": "Filtres",
+      "statut": "Statut",
+      "tousStatuts": "Tous les statuts",
+      "paiement": "Paiement",
+      "tousPaiements": "Tous les paiements",
+      "commercial": "Commercial",
+      "tousCommerciaux": "Tous les commerciaux",
+      "region": "Région",
+      "toutesRegions": "Toutes les régions",
+      "effacer": "Effacer les filtres"
+    },
+    "colonnes": {
+      "numero": "Commande",
+      "revendeur": "Revendeur",
+      "commercial": "Commercial",
+      "statut": "Statut",
+      "total": "Total",
+      "reste": "Reste à payer",
+      "echeance": "Échéance"
+    },
+    "csv": {
+      "fichier": "commandes",
+      "numero": "Numéro",
+      "date": "Date",
+      "revendeur": "Revendeur",
+      "commercial": "Commercial",
+      "mode": "Mode",
+      "statut": "Statut",
+      "total": "Total (FCFA)",
+      "paye": "Payé (FCFA)",
+      "reste": "Reste à payer (FCFA)",
+      "echeance": "Échéance"
+    },
+    "echecs": {
+      "refuse": "Vous n’avez pas le droit de faire cette modification."
+    },
+    "annulation": {
+      "title": "Annuler la commande {numero} ?",
+      "description": "Le motif reste écrit sur la commande. Elle ne compte plus dans les ventes ni dans ce que doit le revendeur.",
+      "motif": "Motif de l’annulation",
+      "motifPlaceholder": "Exemple : le revendeur a changé d’avis",
+      "confirmer": "Annuler la commande",
+      "garder": "Garder la commande"
+    },
+    "fiche": {
+      "retour": "Toutes les commandes",
+      "introuvable": "Cette commande est introuvable.",
+      "sousTitre": "{date} · {type} · saisie par {par}",
+      "actions": {
+        "confirmer": "Transformer en commande",
+        "preparer": "Passer en préparation",
+        "documents": "Documents",
+        "annuler": "Annuler"
+      },
+      "documents": {
+        "devis": "Devis",
+        "bon-de-livraison": "Bon de livraison",
+        "facture": "Facture"
+      },
+      "annulee": "Annulée le {date} par {par}. Motif : {motif}",
+      "lignes": {
+        "title": "{count, plural, one {# produit} other {# produits}}",
+        "produit": "Produit",
+        "quantite": "Quantité",
+        "prix": "Prix unitaire",
+        "remise": "Remise",
+        "montant": "Montant",
+        "offerts": "{quantite, plural, one {+ # offert} other {+ # offerts}}"
+      },
+      "totaux": {
+        "brut": "Montant brut",
+        "remises": "Remises",
+        "total": "Total"
+      },
+      "notes": "Notes : {notes}",
+      "revendeur": {
+        "title": "Revendeur",
+        "commercial": "Commercial :"
+      },
+      "paiement": {
+        "title": "Paiement",
+        "paye": "Déjà payé",
+        "reste": "Reste à payer",
+        "echeance": "À payer avant le",
+        "aucun": "Aucun paiement rattaché pour l’instant (module Paiements)."
+      },
+      "livraison": {
+        "title": "Livraison",
+        "souhaitee": "Souhaitée le {date}.",
+        "pasDeDate": "Pas de date de livraison souhaitée.",
+        "faite": "Livrée le {date}",
+        "prevue": "Livraison prévue le {date}",
+        "module": "La livraison se planifiera avec le module Tournées et livraisons."
+      },
+      "etapes": {
+        "confirmer": {
+          "title": "Transformer le devis {numero} en commande ?",
+          "description": "La commande prend la date et les prix du jour. Elle compte dans les ventes et dans ce que doit le revendeur.",
+          "confirm": "Transformer en commande"
+        },
+        "preparer": {
+          "title": "Passer {numero} en préparation ?",
+          "description": "L’entrepôt peut commencer à rassembler les produits de cette commande.",
+          "confirm": "Passer en préparation"
+        }
+      }
+    },
+    "formulaire": {
+      "titreNouvelle": "Nouvelle commande",
+      "titreModifier": "Modifier la commande {numero}",
+      "retourFiche": "Retour à la commande",
+      "retourListe": "Toutes les commandes",
+      "introuvable": "Cette commande est introuvable ou ne peut plus être modifiée.",
+      "revendeur": {
+        "title": "Revendeur",
+        "changer": "Changer",
+        "doit": "Doit déjà",
+        "plafond": "Plafond",
+        "comptant": "Comptant",
+        "retard": "En retard",
+        "recherche": "Nom, code ou téléphone du revendeur",
+        "aucun": "Aucun revendeur trouvé.",
+        "suspendu": "Suspendu"
+      },
+      "produits": {
+        "title": "Produits",
+        "aide": "Choisissez les produits et les quantités : le prix est celui de l’application (palier, promotion), calculé pour ce revendeur.",
+        "produit": "Produit",
+        "choisir": "Choisir un produit",
+        "quantite": "Quantité",
+        "retirer": "Retirer ce produit",
+        "calcul": "{quantite} {unite} × {prix} = {montant}",
+        "remise": "remise {montant}",
+        "offerts": "{quantite, plural, one {# offert} other {# offerts}}",
+        "ajouter": "Ajouter un produit"
+      },
+      "details": {
+        "title": "Détails",
+        "type": "Mode de vente",
+        "commercial": "Commercial (pour ses chiffres)",
+        "livraison": "Livraison souhaitée le",
+        "devis": "Seulement un devis",
+        "devisAide": "Proposition de prix sans engagement, transformable en commande.",
+        "notes": "Notes"
+      },
+      "recap": {
+        "title": "Récapitulatif",
+        "produits": "Produits",
+        "total": "Total",
+        "enregistrer": "Enregistrer la commande",
+        "enregistrerDevis": "Enregistrer le devis",
+        "choisirRevendeur": "Choisissez d’abord le revendeur."
+      },
+      "alertes": {
+        "suspendu": "Ce revendeur est suspendu : aucune commande tant que la suspension n’est pas levée.",
+        "retard": "Ce revendeur a {montant} de paiements en retard. La règle : vente au comptant uniquement.",
+        "plafond": "Cette commande dépasse son crédit encore disponible ({disponible}). La règle : vente au comptant uniquement."
+      }
+    },
+    "document": {
+      "introuvable": "Cette commande est introuvable.",
+      "aide": "Pour un fichier PDF : « Imprimer », puis « Enregistrer au format PDF ».",
+      "imprimer": "Imprimer ou enregistrer en PDF",
+      "titres": {
+        "devis": "Devis",
+        "bon-de-livraison": "Bon de livraison",
+        "facture": "Facture"
+      },
+      "tel": "Tél. {telephone}",
+      "numero": "N° {numero}",
+      "date": "Date : {date}",
+      "echeance": "À payer avant le {date}",
+      "client": "Client",
+      "code": "Code client : {code}",
+      "suivi": "Suivi",
+      "commercial": "Commercial : {nom}",
+      "mode": "Mode : {mode}",
+      "livraison": "Livraison souhaitée le {date}",
+      "colonnes": {
+        "produit": "Produit",
+        "quantite": "Quantité",
+        "offerts": "Offerts",
+        "prix": "Prix unitaire",
+        "remise": "Remise",
+        "montant": "Montant",
+        "recu": "Quantité reçue"
+      },
+      "totaux": {
+        "brut": "Montant brut",
+        "remises": "Remises",
+        "total": "Total à payer",
+        "paye": "Déjà payé",
+        "reste": "Reste à payer"
+      },
+      "validite": "Devis valable 15 jours, sous réserve du stock disponible. Les prix et promotions sont ceux du jour du devis.",
+      "signatures": {
+        "livreur": "Livré par (nom et signature)",
+        "client": "Reçu par (nom, signature et cachet)"
+      },
+      "pied": "Document produit le {date} par {nom}."
+    }
   }
 }

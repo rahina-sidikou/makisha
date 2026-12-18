@@ -255,12 +255,37 @@ begin
     (v_r1, 100000, 'especes', v_c1, v_t1 + interval '60 minutes', v_visite, 13.5248, 2.1100),
     (v_r7, 35000, 'especes', v_c4, now(), null, null, null);
 
+  -- D'autres commandes, pour voir tous les états : un devis, une commande
+  -- saisie au bureau en préparation, une commande annulée.
+  insert into public.commandes (numero, type, statut, revendeur_id, agent_id, date_commande, saisie_le, notes) values
+    ('C03-' || v_annee || '-00002', 'prevente', 'devis', v_r6, v_c3, v_jour, now() - interval '135 minutes', 'Devis demandé par le gérant'),
+    (null, 'prevente', 'confirmee', v_r9, v_c2, v_jour - 1, (v_jour - 1 + time '15:00') at time zone 'Africa/Niamey', 'Commande reçue par téléphone'),
+    ('C01-' || v_annee || '-00003', 'prevente', 'confirmee', v_r2, v_c1, v_jour, v_t1 + interval '120 minutes', null);
+  insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire)
+  select c.id, p.id, x.quantite, 0
+  from (values
+    ('C03-' || v_annee || '-00002', 'NPK-50', 10), ('C03-' || v_annee || '-00002', 'MAIS-25', 12),
+    ('C01-' || v_annee || '-00003', 'HERBI-1', 6)
+  ) as x(numero, code, quantite)
+  join public.commandes c on c.numero = x.numero
+  join public.produits p on p.code = x.code;
+  insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire)
+  select c.id, p.id, 30, 0 from public.commandes c, public.produits p
+  where c.revendeur_id = v_r9 and p.code = 'UREE-50';
+  update public.commandes set statut = 'en_preparation' where revendeur_id = v_r9;
+  update public.commandes set statut = 'annulee', motif_annulation = 'Le gérant préfère attendre la paie de fin de mois'
+  where numero = 'C01-' || v_annee || '-00003';
+
   -- Une facture en retard (Dosso) et un revendeur suspendu (Gaya) : toutes
   -- les couleurs de la carte sont représentées.
   insert into public.commandes (id, numero, revendeur_id, agent_id, date_commande, date_echeance, saisie_le) values
     (v_cmd4, 'C04-' || to_char(v_jour - 45, 'YYYY') || '-00001', v_r7, v_c4, v_jour - 45, v_jour - 15,
      (v_jour - 45 + time '10:00') at time zone 'Africa/Niamey');
   insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values (v_cmd4, v_npk, 5, 18500);
+
+  -- Qui a saisi quoi : le commercial sur le terrain, le superviseur au bureau.
+  update public.commandes set cree_par = case when numero like 'S-%' then v_sup else agent_id end;
+  update public.commandes set annulee_par = v_sup where statut = 'annulee';
   update public.revendeurs set statut = 'suspendu' where id = v_r8;
 
   -- Les visites avec commande ou encaissement se terminent après ceux-ci.

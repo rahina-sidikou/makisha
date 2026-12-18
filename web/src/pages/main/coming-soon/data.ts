@@ -4,7 +4,6 @@ import {
   BanknoteUndoIcon,
   BellIcon,
   BoxIcon,
-  CartIcon,
   ClockIcon,
   DollarIcon,
   GearIcon,
@@ -38,7 +37,6 @@ export const comingSoonPages: ComingSoonEntry[] = [
     module: 8,
     icon: TruckDeliveryIcon,
   },
-  { key: "commandes", path: paths.commandes, module: 6, icon: CartIcon },
   { key: "stockEtat", path: paths.stockEtat, module: 7, icon: BoxIcon },
   {
     key: "stockMouvements",

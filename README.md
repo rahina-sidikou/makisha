@@ -82,7 +82,7 @@ ils se lisent sur http://127.0.0.1:54324.
 | 3 | Carte et suivi du terrain | validé |
 | 4 | Revendeurs | validé |
 | 5 | Catalogue, prix, promotions | validé |
-| 6 | Commandes | à faire |
+| 6 | Commandes | validé |
 | 7 | Stock | à faire |
 | 8 | Tournées et livraisons | à faire |
 | 9 | Paiements, créances, relances | à faire |

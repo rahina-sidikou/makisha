@@ -1,8 +1,12 @@
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/components/auth/route-guards";
 import AppLayout from "@/components/layout/app-layout";
-import { paths } from "@/config/paths";
+import { commandeNouvellePath, paths } from "@/config/paths";
 import CartePage from "@/pages/main/carte";
 import CataloguePage from "@/pages/main/catalogue";
+import CommandesPage from "@/pages/main/commandes";
+import DocumentCommandePage from "@/pages/main/commandes/document";
+import CommandeFichePage from "@/pages/main/commandes/fiche";
+import CommandeFormulairePage from "@/pages/main/commandes/formulaire";
 import ProduitFichePage from "@/pages/main/catalogue/fiche";
 import { comingSoonPages } from "@/pages/main/coming-soon/data";
 import ComingSoonPage from "@/pages/main/coming-soon/page";
@@ -32,6 +36,11 @@ export default function App() {
     <Routes>
       {/* Tableau de bord : administrateur et superviseur */}
       <Route element={<RequireAuth />}>
+        {/* Document imprimable : sans menu ni en-tête */}
+        <Route
+          path={`${paths.commandes}/:id/document/:type`}
+          element={<DocumentCommandePage />}
+        />
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path={paths.profil} element={<ProfilePage />} />
@@ -43,6 +52,13 @@ export default function App() {
             element={<ProduitFichePage />}
           />
           <Route path={paths.promotions} element={<PromotionsPage />} />
+          <Route path={paths.commandes} element={<CommandesPage />} />
+          <Route path={commandeNouvellePath} element={<CommandeFormulairePage />} />
+          <Route path={`${paths.commandes}/:id`} element={<CommandeFichePage />} />
+          <Route
+            path={`${paths.commandes}/:id/modifier`}
+            element={<CommandeFormulairePage />}
+          />
           <Route
             path={`${paths.revendeurs}/:id`}
             element={<RevendeurFichePage />}

@@ -78,7 +78,7 @@ select test.v('Zones : 8 régions + 63 départements + 5 arrondissements', 'admi
   $$select count(*) filter (where niveau = 'region') || '/' || count(*) filter (where niveau = 'departement') || '/' || count(*) filter (where niveau = 'commune') from public.zones$$, '8/63/5');
 select test.v('Chaque zone rattachée à sa région', 'c1', $$select count(*) from public.zones_regions$$, '76');
 select test.v('Commercial : lit les listes de référence', 'c1',
-  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/4');
+  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/8');
 select test.v('Commercial : n''ajoute pas de zone', 'c1',
   $$insert into public.zones (niveau, nom) values ('region', 'X')$$, 'ERREUR 42501');
 select test.v('Superviseur : ne change pas les paramètres', 'sup',
@@ -141,12 +141,14 @@ select test.v('Commercial : saisit une commande (total trafiqué à 1)', 'c1', $
 select test.v('… avec 2 lignes', 'c1', $$
   with x as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire, remise)
     values (:cmd1, :prod, 10, 1000, 500), (:cmd1, :prod, 5, 2000, 0) returning 1) select count(*) from x$$, '2');
+select test.v('Les prix saisis par le commercial sont ignorés : le tarif s''applique', 'c1',
+  $$select string_agg(prix_unitaire::int::text || '-' || remise::int, ',' order by quantite) from public.commande_lignes where commande_id = :cmd1$$, '1000-0,1000-0');
 select test.v('Totaux calculés par la base + échéance à 30 jours', 'c1',
   $$select montant_brut || '/' || montant_remise || '/' || montant_total || '/' || montant_paye || '/' || statut_paiement || '/' || (date_echeance - date_commande) from public.commandes where id = :cmd1$$,
-  '20000.00/500.00/19500.00/0.00/impaye/30');
+  '15000.00/0.00/15000.00/0.00/impaye/30');
 select test.v('Commercial : ne peut pas déclarer la commande payée', 'c1', $$
   with x as (update public.commandes set montant_paye = 19500, montant_total = 1 where id = :cmd1 returning montant_total, montant_paye)
-  select montant_total || '/' || montant_paye from x$$, '19500.00/0.00');
+  select montant_total || '/' || montant_paye from x$$, '15000.00/0.00');
 select test.v('Commercial : pas de commande au nom d''un collègue', 'c1',
   $$insert into public.commandes (numero, revendeur_id, agent_id) values ('X-1', :rv1, :c2)$$, 'ERREUR 42501');
 select test.v('Commercial : pas de commande « livrée » à la main', 'c1',
@@ -158,9 +160,9 @@ select test.v('L''autre commercial : ne voit ni la commande ni ses lignes', 'c2'
 select test.v('L''autre commercial : n''ajoute pas de ligne', 'c2',
   $$insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) values (:cmd1, :prod, 1, 1)$$, 'ERREUR 42501');
 select test.v('Ventes du jour : le siège voit la marge', 'sup',
-  $$select (select nom from public.zones z where z.id = v.region_id) || '/' || chiffre_affaires::int || '/' || marge::int from public.ventes_quotidiennes v$$, 'Niamey/19500/10500');
+  $$select (select nom from public.zones z where z.id = v.region_id) || '/' || chiffre_affaires::int || '/' || marge::int from public.ventes_quotidiennes v$$, 'Niamey/15000/6000');
 select test.v('Ventes du jour : le commercial ne voit pas la marge', 'c1',
-  $$select chiffre_affaires::int || '/' || coalesce(marge::int::text, 'cachée') from public.ventes_quotidiennes$$, '19500/cachée');
+  $$select chiffre_affaires::int || '/' || coalesce(marge::int::text, 'cachée') from public.ventes_quotidiennes$$, '15000/cachée');
 
 -- ------------------------------------------------------------ paiements
 select test.v('Commercial : encaisse 10 000 par Airtel Money', 'c1', $$
@@ -176,8 +178,8 @@ select test.v('Répartition sur la commande', 'c1',
   $$with x as (insert into public.paiement_affectations (paiement_id, commande_id, montant) values (:pai1, :cmd1, 10000) returning 1) select count(*) from x$$, '1');
 select test.v('Commande : payée partiellement', 'c1',
   $$select montant_paye || '/' || statut_paiement from public.commandes where id = :cmd1$$, '10000.00/partiel');
-select test.v('Créance du revendeur : 9 500', 'sup',
-  $$select total_du::int from public.creances_revendeurs where revendeur_id = :rv1$$, '9500');
+select test.v('Créance du revendeur : 5 000', 'sup',
+  $$select total_du::int from public.creances_revendeurs where revendeur_id = :rv1$$, '5000');
 select test.v('L''autre commercial : ne voit pas le paiement', 'c2', $$select count(*) from public.paiements$$, '0');
 select test.v('Superviseur rejette le paiement → commande impayée', 'sup', $$
   with x as (update public.paiements set statut = 'rejete', valide_par = :sup, valide_le = now(), motif_rejet = 'Référence introuvable' where id = :pai1 returning 1)
@@ -268,7 +270,7 @@ select test.v('Carte : le siège voit la dernière position de chaque agent', 's
   $$select count(*) || '/' || max(evenement::text) from public.dernieres_positions$$, '1/arrivee_pdv');
 select test.v('Carte : un commercial ne voit pas la position des autres', 'c2', $$select count(*) from public.dernieres_positions$$, '0');
 select test.v('Activité revendeurs', 'sup',
-  $$select nb_commandes_30j || '/' || ca_30j::int || '/' || jours_sans_commande from public.activite_revendeurs where revendeur_id = :rv1$$, '2/22500/0');
+  $$select nb_commandes_30j || '/' || ca_30j::int || '/' || jours_sans_commande from public.activite_revendeurs where revendeur_id = :rv1$$, '2/18000/0');
 
 -- ------------------------------------------- comptes et objectifs (module 2)
 select test.v('Sans connexion : ne crée pas de compte', 'anon',
@@ -365,7 +367,7 @@ select test.v('L''autre commercial : ne voit pas ces objectifs', 'c2', $$select 
 select test.v('Synthèse : chiffres du commercial', 'sup', $$
   select ca_mois::int || '/' || commandes_mois || '/' || visites_mois || '/' || encaissements_mois::int || '/' || objectif_ca::int
     || '/' || nb_revendeurs || '/' || stock_embarque::int || '/' || journee_en_cours
-  from public.commerciaux_synthese where id = :c1$$, '19500/1/1/10000/1000000/2/25/true');
+  from public.commerciaux_synthese where id = :c1$$, '15000/1/1/10000/1000000/2/25/true');
 select test.v('Synthèse : un commercial ne voit que sa ligne', 'c2', $$select count(*) from public.commerciaux_synthese$$, '1');
 select test.v('Synthèse : fermée sans connexion', 'anon', $$select count(*) from public.commerciaux_synthese$$, 'ERREUR 42501');
 select test.v('Objectifs : un seul par commercial et par mois', 'sup', $$
@@ -376,7 +378,7 @@ select test.v('Commercial : encaisse 2 000 en espèces', 'c1', $$
   with x as (insert into public.paiements (revendeur_id, montant, mode_code, encaisse_par) values (:rv1, 2000, 'especes', :c1) returning 1) select count(*) from x$$, '1');
 select test.v('Synthèse : espèces à reverser et créances du portefeuille', 'sup', $$
   select especes_a_reverser::int || '/' || encaissements_mois::int || '/' || creances_portefeuille::int || '/' || nouveaux_revendeurs_mois
-  from public.commerciaux_synthese where id = :c1$$, '2000/12000/12500/1');
+  from public.commerciaux_synthese where id = :c1$$, '2000/12000/8000/1');
 select test.v('Synthèse : la corbeille ne compte que les commerciaux', 'sup', $$select count(*) from public.commerciaux_synthese$$, '2');
 select test.v('Superviseur : réattribue un revendeur', 'sup',
   $$with x as (update public.revendeurs set commercial_id = :c2 where id = :rv3 returning 1) select count(*) from x$$, '1');
@@ -537,6 +539,55 @@ select test.v('Produit : pas de corbeille pour le superviseur', 'sup',
   $$update public.produits set deleted_at = now() where code = 'UREE-50'$$, 'ERREUR 42501');
 select test.v('Produit : corbeille par l''administrateur', 'admin',
   $$with x as (update public.produits set deleted_at = now() where code = 'UREE-50' returning 1) select count(*) from x$$, '1');
+
+-- ---------------------------------------------------------- commandes (module 6)
+-- Les commandes de ce bloc sont repérées par leurs notes (bureau-1, devis-1…).
+select test.v('Commande au bureau : enregistrée en une fois', 'sup', $$
+  select (public.enregistrer_commande(null,
+    jsonb_build_object('revendeur_id', :rv1, 'agent_id', :c1, 'type', 'prevente', 'statut', 'confirmee', 'notes', 'bureau-1'),
+    jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 4), jsonb_build_object('produit_id', :prod, 'quantite', 2))) is not null)::text$$, 'true');
+select test.v('… numéro donné par la base, prix du tarif (palier premium 950)', 'sup',
+  $$select (numero ~ '^S-[0-9]{4}-[0-9]{5}$') || '/' || montant_total::int || '/' || nb_lignes from public.commandes_liste where notes = 'bureau-1'$$, 'true/5700/2');
+select test.v('Commande : au moins un produit', 'sup',
+  $$select public.enregistrer_commande(null, jsonb_build_object('revendeur_id', :rv1), '[]'::jsonb)$$, 'ERREUR 23514');
+select test.v('Prix d''une ligne : écrire un autre prix ne change rien', 'sup', $$
+  with x as (update public.commande_lignes set prix_unitaire = 1, remise = 0
+    where commande_id = (select id from public.commandes where notes = 'bureau-1') returning prix_unitaire)
+  select min(prix_unitaire)::int from x$$, '950');
+select test.v('Commande : pas de produit retiré de la vente', 'sup', $$
+  select public.enregistrer_commande(null, jsonb_build_object('revendeur_id', :rv1),
+    jsonb_build_array(jsonb_build_object('produit_id', (select id from public.produits where code = 'UREE-50'), 'quantite', 1)))$$, 'ERREUR 23514');
+select test.v('Devis : enregistré sans engagement', 'sup', $$
+  select (public.enregistrer_commande(null, jsonb_build_object('revendeur_id', :rv1, 'statut', 'devis', 'notes', 'devis-1'),
+    jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 1))) is not null)::text$$, 'true');
+select test.v('Devis : ne passe pas directement en préparation', 'sup',
+  $$update public.commandes set statut = 'en_preparation' where notes = 'devis-1'$$, 'ERREUR 23514');
+select test.v('Devis : transformé en commande', 'sup',
+  $$select public.confirmer_devis((select id from public.commandes where notes = 'devis-1'))$$, '');
+select test.v('… confirmée, prix du jour', 'sup',
+  $$select statut || '/' || montant_total::int from public.commandes_liste where notes = 'devis-1'$$, 'confirmee/950');
+select test.v('Commande : passe en préparation', 'sup', $$
+  with x as (update public.commandes set statut = 'en_preparation' where notes = 'bureau-1' returning statut) select statut::text from x$$, 'en_preparation');
+select test.v('Commande : « livrée » jamais à la main, même au bureau', 'sup',
+  $$update public.commandes set statut = 'livree' where notes = 'bureau-1'$$, 'ERREUR 42501');
+select test.v('Annulation : motif obligatoire', 'sup',
+  $$update public.commandes set statut = 'annulee' where notes = 'devis-1'$$, 'ERREUR 23514');
+select test.v('Annulation : avec motif, datée', 'sup', $$
+  with x as (update public.commandes set statut = 'annulee', motif_annulation = 'Le revendeur a changé d''avis'
+    where notes = 'devis-1' returning annulee_le is not null as datee) select datee::text from x$$, 'true');
+select test.v('Commande : le revendeur ne change pas', 'sup',
+  $$update public.commandes set revendeur_id = :rv2 where notes = 'bureau-1'$$, 'ERREUR 23514');
+select test.v('Revendeur suspendu : aucune nouvelle commande', 'sup', $$
+  update public.revendeurs set statut = 'suspendu' where id = :rv2;
+  select public.enregistrer_commande(null, jsonb_build_object('revendeur_id', :rv2), jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 1)))$$, 'ERREUR 23514');
+select test.v('Crédit dépassé : la vente est conservée', 'sup', $$
+  update public.revendeurs set statut = 'actif' where id = :rv2;
+  select (public.enregistrer_commande(null, jsonb_build_object('revendeur_id', :rv2, 'notes', 'credit-1'),
+    jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 200))) is not null)::text$$, 'true');
+select test.v('… et le siège reçoit une alerte', 'sup',
+  $$select count(*) from public.alertes where type = 'plafond_depasse' and revendeur_id = :rv2$$, '1');
+select test.v('Commandes : un commercial ne voit que les siennes et celles de ses revendeurs', 'c1',
+  $$select ((select count(*) from public.commandes_liste) = (select count(*) from public.commandes where deleted_at is null))::text$$, 'true');
 
 -- ------------------------------------------------ alertes, journal, etc.
 select test.v('Alertes : créées par le système uniquement', 'sup',

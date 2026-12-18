@@ -34,3 +34,10 @@ export const commercialPath = (id: string) => `${paths.commerciaux}/${id}`;
 
 /** Fiche d'un revendeur. */
 export const revendeurPath = (id: string) => `${paths.revendeurs}/${id}`;
+
+/** Commandes : saisie au bureau, fiche, modification et documents imprimables. */
+export const commandeNouvellePath = `${paths.commandes}/nouvelle`;
+export const commandePath = (id: string) => `${paths.commandes}/${id}`;
+export const commandeModifierPath = (id: string) => `${paths.commandes}/${id}/modifier`;
+export const commandeDocumentPath = (id: string, type: "devis" | "bon-de-livraison" | "facture") =>
+  `${paths.commandes}/${id}/document/${type}`;
