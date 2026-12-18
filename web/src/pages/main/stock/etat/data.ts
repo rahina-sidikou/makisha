@@ -59,7 +59,8 @@ export function construireLignes(data: DonneesEtat, ou: string): LigneEtat[] {
       : alertes.some((a) => a.type === "stock_bas")
         ? "bas"
         : "ok";
-    const comptees = ou === TOUS ? [...enEntrepot, ...chezCommerciaux] : enEntrepot;
+    // Un stock négatif (livré sans chargement connu) n'a pas de valeur.
+    const comptees = (ou === TOUS ? [...enEntrepot, ...chezCommerciaux] : enEntrepot).filter((l) => l.quantite > 0);
     const valeurs = comptees.map((l) => l.valeur).filter((v): v is number => v !== null);
 
     return [

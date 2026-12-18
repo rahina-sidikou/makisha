@@ -99,9 +99,12 @@
     // },
   },
 
-  // Makisha : realtime, studio, storage, edge_runtime et analytics sont désactivés tant
+  // Makisha : realtime, studio, edge_runtime et analytics sont désactivés tant
   // qu'aucun module ne les utilise (démarrage local plus léger). Remettre "enabled": true
-  // au moment voulu : realtime pour la carte en direct, storage pour les photos.
+  // au moment voulu : realtime pour la carte en direct. Le stockage des fichiers sert
+  // depuis le module 8 aux preuves de livraison (photo, signature) : le remettre à true
+  // une fois son image téléchargée (docker pull public.ecr.aws/supabase/storage-api),
+  // puis relancer la base. Sur le serveur, il est actif.
   "realtime": {
     "enabled": false,
     // Bind realtime via either IPv4 or IPv6. (default: IPv4)
@@ -136,7 +139,7 @@
   "storage": {
     "enabled": false,
     // The maximum file size allowed (e.g. "5MB", "500KB").
-    "file_size_limit": "50MiB",
+    "file_size_limit": "10MiB",
 
     // Uncomment to configure local storage buckets
     // "buckets": {

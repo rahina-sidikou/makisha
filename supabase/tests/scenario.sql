@@ -5,7 +5,7 @@ insert into test.ids (nom) values
   ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
   ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
   ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
-  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1');
+  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4');
 create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
 
 create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
@@ -203,9 +203,8 @@ select test.v('Livraison avec photo : acceptée', 'c1', $$
   with x as (update public.livraisons set statut = 'livree', photo_url = 'preuves/liv1.jpg', livree_le = now(), nom_receptionnaire = 'Alhéri' where id = :liv1 returning 1)
   select count(*) from x$$, '1');
 select test.v('La commande passe « livrée »', 'c1', $$select statut::text from public.commandes where id = :cmd1$$, 'livree');
-select test.v('Commercial : sort 15 sacs de son stock vers le revendeur', 'c1', $$
-  with x as (insert into public.mouvements_stock (type, produit_id, quantite, source_id, destination_id, commande_id, livraison_id, effectue_par)
-    values ('livraison', :prod, 15, :c1, :rv1, :cmd1, :liv1, :c1) returning 1) select count(*) from x$$, '1');
+select test.v('La livraison validée sort d''elle-même les 15 sacs du stock du livreur', 'c1',
+  $$select count(*) || '/' || sum(quantite)::int from public.mouvements_stock where livraison_id = :liv1$$, '2/15');
 select test.v('Les 3 niveaux : central 60, embarqué 25, revendeur 15', 'sup', $$
   select (select string_agg(type_emplacement || '=' || quantite::int, ',' order by type_emplacement) from public.stock_actuel)
     || ',revendeur=' || (select quantite_estimee::int from public.stock_revendeurs where revendeur_id = :rv1)$$, 'entrepot=60,agent=25,revendeur=15');
@@ -700,6 +699,101 @@ select test.v('Commercial : ne voit que son propre stock', 'c1',
   $$select string_agg(distinct type_emplacement::text, ',') from public.stock_emplacements$$, 'agent');
 select test.v('Commercial : la valeur du stock (coût) lui reste cachée', 'c1',
   $$select count(*) from public.stock_emplacements where valeur is not null$$, '0');
+
+-- ------------------------------------------- module 8 : tournées et livraisons
+select test.v('Commande de 4 sacs à livrer chez la Boutique Alhéri', 'sup', $$
+  with a as (insert into public.commandes (id, revendeur_id, agent_id) values (:cmd3, :rv1, :c1) returning 1),
+       b as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) select :cmd3, :prod, 4, 0 from a returning 1)
+  select count(*) from b$$, '1');
+select test.v('Planifier une tournée : réservé au siège', 'c1', $$
+  select public.enregistrer_tournee(null, jsonb_build_object('jour', public.aujourdhui()::text, 'agent_id', :c1),
+    jsonb_build_array(jsonb_build_object('revendeur_id', :rv1)))$$, 'ERREUR 42501');
+select test.v('Tournée sans arrêt : refusée', 'sup',
+  $$select public.enregistrer_tournee(null, jsonb_build_object('jour', public.aujourdhui()::text, 'agent_id', :c1), '[]'::jsonb)$$, 'ERREUR 23514');
+select test.v('Tournée confiée à un commercial désactivé : refusée', 'sup', $$
+  select public.enregistrer_tournee(null, jsonb_build_object('jour', public.aujourdhui()::text, 'agent_id', :c2),
+    jsonb_build_array(jsonb_build_object('revendeur_id', :rv1)))$$, 'ERREUR 23514');
+select test.v('Superviseur : planifie la tournée (une livraison, un suivi)', 'sup', $$
+  select public.enregistrer_tournee(null,
+    jsonb_build_object('jour', (public.aujourdhui() + 1)::text, 'agent_id', :c1, 'entrepot_id', :ent, 'nom', 'Test M8'),
+    jsonb_build_array(jsonb_build_object('revendeur_id', :rv1, 'objet', 'livraison', 'commande_id', :cmd3),
+                      jsonb_build_object('revendeur_id', :rv1, 'objet', 'suivi'))) is not null$$, 'true');
+select test.v('… la livraison est planifiée et confiée au commercial de la tournée, le bon jour', 'sup', $$
+  select l.statut || '/' || (l.livreur_id = :c1) || '/' || (l.date_prevue = public.aujourdhui() + 1)
+  from public.livraisons l where l.commande_id = :cmd3$$, 'planifiee/true/true');
+select test.v('Deux livraisons en attente pour la même commande : refusé', 'sup',
+  $$insert into public.livraisons (commande_id, revendeur_id, livreur_id) values (:cmd3, :rv1, :c1)$$, 'ERREUR 23505');
+select test.v('Charger le véhicule : réservé au siège', 'c1', $$select public.charger_tournee((select id from public.tournees where nom = 'Test M8'))$$, 'ERREUR 42501');
+select test.v('Charger le véhicule : les 4 sacs partent de l''entrepôt', 'sup', $$select public.charger_tournee((select id from public.tournees where nom = 'Test M8'))$$, '1');
+select test.v('… et une seule fois', 'sup', $$select public.charger_tournee((select id from public.tournees where nom = 'Test M8'))$$, '0');
+select test.v('Commercial : ne change pas le jour de sa tournée', 'c1',
+  $$update public.tournees set jour = public.aujourdhui() where nom = 'Test M8'$$, 'ERREUR 42501');
+select test.v('Commercial : démarre sa tournée', 'c1',
+  $$with x as (update public.tournees set statut = 'en_cours' where nom = 'Test M8' returning 1) select count(*) from x$$, '1');
+select test.v('… la livraison part : livraison en cours, commande en livraison', 'c1', $$
+  select l.statut || '/' || c.statut from public.livraisons l join public.commandes c on c.id = l.commande_id
+  where l.commande_id = :cmd3$$, 'en_cours/en_livraison');
+select test.v('Arrêt sauté sans motif : refusé', 'c1',
+  $$update public.tournee_arrets set statut = 'saute' where ordre = 2 and tournee_id = (select id from public.tournees where nom = 'Test M8')$$, 'ERREUR 23514');
+select test.v('Arrêt sauté avec motif', 'c1', $$
+  with x as (update public.tournee_arrets set statut = 'saute', motif_saut = 'boutique_fermee' where ordre = 2 and tournee_id = (select id from public.tournees where nom = 'Test M8')
+    returning fait_le is not null as horodate) select string_agg(horodate::text, ',') from x$$, 'true');
+select test.v('Commercial : ne change pas l''ordre des arrêts', 'c1',
+  $$update public.tournee_arrets set ordre = 9 where ordre = 1 and tournee_id = (select id from public.tournees where nom = 'Test M8')$$, 'ERREUR 42501');
+select test.v('Livraison partielle sans quantités : refusée', 'c1',
+  $$update public.livraisons set statut = 'partielle', photo_url = 'livraisons/p.jpg' where commande_id = :cmd3$$, 'ERREUR 23514');
+select test.v('Livraison partielle : 3 sacs remis sur 4, avec photo', 'c1', $$
+  select count(*) from (select public.valider_livraison((select id from public.livraisons where commande_id = :cmd3), 'partielle',
+    jsonb_build_array(jsonb_build_object('commande_ligne_id', (select id from public.commande_lignes where commande_id = :cmd3), 'quantite', 3)),
+    'Hamani Moussa', 'livraisons/p.jpg')) x$$, '1');
+select test.v('… commande toujours en livraison ; 3 sacs sortis du stock du livreur', 'sup', $$
+  select c.statut || '/' || (select sum(m.quantite)::int from public.mouvements_stock m where m.commande_id = :cmd3 and m.type = 'livraison' and m.source_id = :c1)
+  from public.commandes c where c.id = :cmd3$$, 'en_livraison/3');
+select test.v('Livraison close : elle ne change plus', 'sup',
+  $$update public.livraisons set statut = 'livree' where commande_id = :cmd3$$, 'ERREUR 23514');
+select test.v('Replanifier : réservé au siège', 'c1',
+  $$select public.planifier_livraison(:cmd3, public.aujourdhui() + 2, :c1)$$, 'ERREUR 42501');
+select test.v('Replanifier le sac qui reste', 'sup', $$
+  select public.planifier_livraison(:cmd3, public.aujourdhui() + 2, :c1, null,
+    (select id from public.livraisons where commande_id = :cmd3 and statut = 'partielle')) is not null$$, 'true');
+select test.v('Livrée sans preuve : refusée', 'sup', $$
+  select count(*) from (select public.valider_livraison((select id from public.livraisons where commande_id = :cmd3 and statut = 'planifiee'), 'livree')) x$$,
+  'ERREUR 23514');
+select test.v('Livrée avec photo (bon signé rapporté au siège)', 'sup', $$
+  select count(*) from (select public.valider_livraison((select id from public.livraisons where commande_id = :cmd3 and statut = 'planifiee'), 'livree',
+    null, 'Hamani Moussa', 'livraisons/bon.jpg')) x$$, '1');
+select test.v('… le dernier sac est sorti, la commande est livrée', 'sup', $$
+  select c.statut || '/' || (select sum(m.quantite)::int from public.mouvements_stock m where m.commande_id = :cmd3 and m.type = 'livraison')
+  from public.commandes c where c.id = :cmd3$$, 'livree/4');
+select test.v('Commande livrée : pas de nouvelle livraison', 'sup',
+  $$select public.planifier_livraison(:cmd3, public.aujourdhui(), :c1)$$, 'ERREUR 23514');
+select test.v('Autre commande, livraison planifiée hors tournée', 'sup', $$
+  with a as (insert into public.commandes (id, revendeur_id, agent_id) values (:cmd4, :rv1, :c1) returning 1),
+       b as (insert into public.commande_lignes (commande_id, produit_id, quantite, prix_unitaire) select :cmd4, :prod, 2, 0 from a returning 1)
+  select count(*) from b$$, '1');
+select test.v('… planifiée pour aujourd''hui', 'sup',
+  $$select public.planifier_livraison(:cmd4, public.aujourdhui(), :c1) is not null$$, 'true');
+select test.v('Échec sans motif : refusé', 'c1', $$
+  select count(*) from (select public.valider_livraison((select id from public.livraisons where commande_id = :cmd4), 'echouee')) x$$, 'ERREUR 23514');
+select test.v('Échec avec motif', 'c1', $$
+  select count(*) from (select public.valider_livraison((select id from public.livraisons where commande_id = :cmd4), 'echouee',
+    null, null, null, 'Boutique fermée')) x$$, '1');
+select test.v('… la commande attend une nouvelle livraison', 'sup', $$
+  select c.statut || '/' || (a.a_reprendre_id is not null) from public.commandes c join public.commandes_a_livrer a on a.id = c.id
+  where c.id = :cmd4$$, 'confirmee/true');
+select test.v('Livraison par le siège depuis l''entrepôt (sans livreur)', 'sup', $$
+  select count(*) from (select public.valider_livraison(
+    public.planifier_livraison(:cmd4, public.aujourdhui(), null, null, (select id from public.livraisons where commande_id = :cmd4 and statut = 'echouee')),
+    'livree', null, 'Hamani Moussa', 'livraisons/bon2.jpg')) x$$, '1');
+select test.v('… les 2 sacs sortent de l''entrepôt', 'sup', $$
+  select string_agg((m.source_id = :ent)::text || '=' || m.quantite::int, ',') from public.mouvements_stock m
+  where m.commande_id = :cmd4 and m.type = 'livraison'$$, 'true=2');
+select test.v('Preuves : le livreur accède aux siennes seulement', 'c1', $$
+  select public.preuve_accessible('livraisons/' || (select id from public.livraisons where commande_id = :cmd3 and statut = 'partielle') || '/photo.jpg')
+    || '/' || public.preuve_accessible('livraisons/00000000-0000-0000-0000-000000000000/photo.jpg')
+    || '/' || public.preuve_accessible('autre/chose.jpg')$$, 'true/false/false');
+select test.v('Commercial : n''annule pas une tournée', 'c1',
+  $$update public.tournees set statut = 'annulee' where nom = 'Test M8'$$, 'ERREUR 42501');
 
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',

@@ -119,13 +119,23 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
     e.type === "agent" ? t(e.actif ? "commercial" : "commercialInactif", { nom: e.nom }) : e.nom;
   // On ne reçoit et on ne charge que vers un endroit actif ; on peut toujours
   // vider un endroit désactivé (par exemple le stock d'un commercial parti).
-  const sources = data.emplacements.filter((e) => SOURCES[type].includes(e.type));
-  const destinations = data.emplacements.filter(
-    (e) => DESTINATIONS[type].includes(e.type) && e.actif && e.id !== sourceId,
+  // Un entrepôt désactivé est vide : il ne sert plus de point de départ.
+  const sources = data.emplacements.filter(
+    (e) => SOURCES[type].includes(e.type) && (e.type === "agent" || e.actif),
   );
-  const source = data.emplacements.find((e) => e.id === sourceId) ?? null;
+  // Un seul choix possible (le cas d'un seul entrepôt) : il est pris d'office.
+  const sourceEffective = sourceId || (sources.length === 1 ? sources[0].id : "");
+  const destinations = data.emplacements.filter(
+    (e) => DESTINATIONS[type].includes(e.type) && e.actif && e.id !== sourceEffective,
+  );
+  const destinationEffective = destinationId || (destinations.length === 1 ? destinations[0].id : "");
+  const source = data.emplacements.find((e) => e.id === sourceEffective) ?? null;
+  // Le transfert n'a de sens qu'entre deux entrepôts.
+  const types = MOUVEMENTS_SAISIS.filter(
+    (cle) => cle !== "transfert" || data.emplacements.filter((e) => e.type === "entrepot" && e.actif).length > 1,
+  );
 
-  const lignesSource = data.lignes.filter((l) => l.emplacement_id === sourceId);
+  const lignesSource = data.lignes.filter((l) => l.emplacement_id === sourceEffective);
   const produits =
     type === "reception"
       ? data.produits.filter((p) => p.actif)
@@ -149,8 +159,8 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
   const sousZero = avecSource && source?.type === "agent" && quantiteValide && q > disponible;
 
   const complet =
-    (!avecSource || sourceId !== "") &&
-    (!avecDestination || destinationId !== "") &&
+    (!avecSource || sourceEffective !== "") &&
+    (!avecDestination || destinationEffective !== "") &&
     produitId !== "" &&
     quantiteValide &&
     !tropPourEntrepot &&
@@ -165,8 +175,8 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
       type,
       produitId,
       quantite: q,
-      sourceId: avecSource ? sourceId : null,
-      destinationId: avecDestination ? destinationId : null,
+      sourceId: avecSource ? sourceEffective : null,
+      destinationId: avecDestination ? destinationEffective : null,
       lotId: !lotRecu && produit.suivi_par_lot && lotId !== AUTO ? lotId : null,
       nouveauLot: lotRecu ? nouveauLot : null,
       motif,
@@ -188,7 +198,7 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
       </DialogHeader>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("type")}>
-        {MOUVEMENTS_SAISIS.map((cle) => {
+        {types.map((cle) => {
           const Icone = icones[cle];
           return (
             <button
@@ -219,7 +229,7 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
           <Field>
             <FieldLabel className="mb-1.5 block">{t("de")}</FieldLabel>
             <OptionSelect
-              value={sourceId || null}
+              value={sourceEffective || null}
               onChange={(value) => {
                 setSourceId(value);
                 setProduitId("");
@@ -234,7 +244,7 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
           <Field>
             <FieldLabel className="mb-1.5 block">{t("vers")}</FieldLabel>
             <OptionSelect
-              value={destinationId || null}
+              value={destinationEffective || null}
               onChange={setDestinationId}
               placeholder={t("choisir")}
               options={destinations.map((e) => ({ value: e.id, label: libelle(e) }))}
@@ -249,8 +259,8 @@ function Saisie({ onDone, onClose }: { onDone: () => void; onClose: () => void }
               setProduitId(value);
               setLotId(AUTO);
             }}
-            disabled={avecSource && sourceId === ""}
-            placeholder={avecSource && sourceId === "" ? t("dAbord") : t("choisir")}
+            disabled={avecSource && sourceEffective === ""}
+            placeholder={avecSource && sourceEffective === "" ? t("dAbord") : t("choisir")}
             options={produits.map((p) => ({ value: p.id, label: `${p.nom} (${p.code})` }))}
           />
         </Field>

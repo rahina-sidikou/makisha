@@ -3,7 +3,6 @@ import { OptionSelect } from "@/components/shared/option-select";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { SearchInput } from "@/components/shared/search-input";
-import { MouvementDialog } from "@/components/shared/stock/mouvement-dialog";
 import { tableClasses } from "@/components/shared/table-classes";
 import { PAGE_SIZE, TablePagination } from "@/components/shared/table-pagination";
 import { Badge } from "@/components/ui/badge";
@@ -11,16 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import { paths } from "@/config/paths";
 import { useRemoteData } from "@/hooks/use-remote-data";
 import { useTranslations } from "@/i18n";
-import { DownloadIcon, PlusIcon, TaskIcon } from "@/icons";
+import { DownloadIcon } from "@/icons";
 import { chargerEtatStocks } from "@/lib/stock";
 import { cn } from "@/utils";
 import { exportCsv } from "@/utils/export-csv";
 import { formatMontant, formatNombre, formatQuantite } from "@/utils/format";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { construireLignes, estDansLaVue, TOUS, VUES, type EtatProduit, type Vue } from "./data";
 import { ProduitPanneau } from "./produit-panneau";
 
@@ -38,7 +36,6 @@ export default function EtatStocksPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [choisi, setChoisi] = useState<string | null>(null);
-  const [saisie, setSaisie] = useState(false);
 
   const changer = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -46,6 +43,10 @@ export default function EtatStocksPage() {
   };
 
   const entrepots = data?.emplacements.filter((e) => e.type === "entrepot") ?? [];
+  // Un seul entrepôt (le cas de l'entreprise aujourd'hui) : pas de choix à faire.
+  const plusieurs = entrepots.filter((e) => e.actif).length > 1;
+  // Les commerciaux ne portent pas de stock : la colonne n'apparaît que s'il en reste un.
+  const avecCommerciaux = data?.lignes.some((l) => l.type_emplacement === "agent") ?? false;
   const entrepot = entrepots.find((e) => e.id === ou) ?? null;
   const portee = entrepot ? entrepot.id : TOUS;
   const recherche = search.trim().toLowerCase();
@@ -65,7 +66,7 @@ export default function EtatStocksPage() {
   const exporter = () =>
     exportCsv(
       t("csv.fichier"),
-      [t("csv.code"), t("csv.produit"), t("csv.unite"), entrepot ? entrepot.nom : t("colonnes.entrepots"),
+      [t("csv.code"), t("csv.produit"), t("csv.unite"), entrepot ? entrepot.nom : plusieurs ? t("colonnes.entrepots") : t("colonnes.entrepot"),
         t("colonnes.commerciaux"), t("colonnes.revendeurs"), t("csv.seuil"), t("colonnes.etat"), t("csv.valeur")],
       liste.map((l) => [
         l.produit.code,
@@ -140,29 +141,23 @@ export default function EtatStocksPage() {
             <div className="flex flex-col gap-3 border-b border-gray-200 p-5 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <SearchInput value={search} onChange={changer(setSearch)} placeholder={t("recherche")} className="sm:w-64" />
-                <OptionSelect
-                  value={portee}
-                  onChange={changer(setOu)}
-                  aria-label={t("ou")}
-                  className="w-full sm:w-64"
-                  options={[
-                    { value: TOUS, label: t("tousEntrepots") },
-                    ...entrepots.map((e) => ({ value: e.id, label: e.nom })),
-                  ]}
-                />
+                {plusieurs && (
+                  <OptionSelect
+                    value={portee}
+                    onChange={changer(setOu)}
+                    aria-label={t("ou")}
+                    className="w-full sm:w-64"
+                    options={[
+                      { value: TOUS, label: t("tousEntrepots") },
+                      ...entrepots.map((e) => ({ value: e.id, label: e.nom })),
+                    ]}
+                  />
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" variant="outline" onClick={exporter} disabled={liste.length === 0}>
                   <DownloadIcon />
                   {t("exporter")}
-                </Button>
-                <Button variant="outline" nativeButton={false} render={<Link to={paths.stockInventaire} />}>
-                  <TaskIcon />
-                  {t("inventaire")}
-                </Button>
-                <Button type="button" onClick={() => setSaisie(true)}>
-                  <PlusIcon />
-                  {t("mouvement")}
                 </Button>
               </div>
             </div>
@@ -177,9 +172,11 @@ export default function EtatStocksPage() {
                       <TableRow>
                         <TableCell isHeader className={tableClasses.headCell}>{t("colonnes.produit")}</TableCell>
                         <TableCell isHeader className={cn(tableClasses.headCell, "text-end")}>
-                          {entrepot ? entrepot.nom : t("colonnes.entrepots")}
+                          {entrepot ? entrepot.nom : plusieurs ? t("colonnes.entrepots") : t("colonnes.entrepot")}
                         </TableCell>
-                        <TableCell isHeader className={cn(tableClasses.headCell, "text-end")}>{t("colonnes.commerciaux")}</TableCell>
+                        {avecCommerciaux && (
+                          <TableCell isHeader className={cn(tableClasses.headCell, "text-end")}>{t("colonnes.commerciaux")}</TableCell>
+                        )}
                         <TableCell isHeader className={cn(tableClasses.headCell, "text-end")}>{t("colonnes.revendeurs")}</TableCell>
                         <TableCell isHeader className={tableClasses.headCell}>{t("colonnes.etat")}</TableCell>
                         <TableCell isHeader className={cn(tableClasses.headCell, "text-end")}>{t("colonnes.valeur")}</TableCell>
@@ -205,15 +202,17 @@ export default function EtatStocksPage() {
                           <TableCell className={cn(tableClasses.cell, "text-end font-medium whitespace-nowrap tabular-nums")}>
                             {formatQuantite(l.entrepots, l.produit.unite)}
                           </TableCell>
-                          <TableCell
-                            className={cn(
-                              tableClasses.cell,
-                              "text-end whitespace-nowrap tabular-nums",
-                              l.commerciaux < 0 && "font-semibold text-red-600 dark:text-red-400",
-                            )}
-                          >
-                            {l.commerciaux === 0 ? "—" : formatQuantite(l.commerciaux, l.produit.unite)}
-                          </TableCell>
+                          {avecCommerciaux && (
+                            <TableCell
+                              className={cn(
+                                tableClasses.cell,
+                                "text-end whitespace-nowrap tabular-nums",
+                                l.commerciaux < 0 && "font-semibold text-red-600 dark:text-red-400",
+                              )}
+                            >
+                              {l.commerciaux === 0 ? "—" : formatQuantite(l.commerciaux, l.produit.unite)}
+                            </TableCell>
+                          )}
                           <TableCell className={cn(tableClasses.cell, "text-end whitespace-nowrap tabular-nums")}>
                             {l.revendeurs === 0 ? "—" : formatQuantite(l.revendeurs, l.produit.unite)}
                           </TableCell>
@@ -221,7 +220,7 @@ export default function EtatStocksPage() {
                             <Badge size="sm" color={couleursEtat[l.etat]}>
                               {texteEtat(l.etat)}
                             </Badge>
-                            {!entrepot && l.ouAlerte.length > 0 && (
+                            {plusieurs && !entrepot && l.ouAlerte.length > 0 && (
                               <p className={cn("mt-1 text-xs", tableClasses.muted)}>{l.ouAlerte.join(", ")}</p>
                             )}
                           </TableCell>
@@ -247,7 +246,6 @@ export default function EtatStocksPage() {
             lignes={data.lignes}
             revendeurs={data.revendeurs}
           />
-          <MouvementDialog open={saisie} onOpenChange={setSaisie} onDone={reload} />
         </div>
       )}
     </>

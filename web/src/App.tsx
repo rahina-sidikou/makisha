@@ -1,6 +1,6 @@
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/components/auth/route-guards";
 import AppLayout from "@/components/layout/app-layout";
-import { commandeNouvellePath, paths } from "@/config/paths";
+import { commandeNouvellePath, paths, tourneeNouvellePath } from "@/config/paths";
 import CartePage from "@/pages/main/carte";
 import CataloguePage from "@/pages/main/catalogue";
 import CommandesPage from "@/pages/main/commandes";
@@ -10,6 +10,9 @@ import EtatStocksPage from "@/pages/main/stock/etat";
 import InventairePage from "@/pages/main/stock/inventaire";
 import LotsPage from "@/pages/main/stock/lots";
 import MouvementsPage from "@/pages/main/stock/mouvements";
+import TourneesPage from "@/pages/main/tournees";
+import TourneeFichePage from "@/pages/main/tournees/fiche";
+import TourneeFormulairePage from "@/pages/main/tournees/formulaire";
 import CommandeFichePage from "@/pages/main/commandes/fiche";
 import CommandeFormulairePage from "@/pages/main/commandes/formulaire";
 import ProduitFichePage from "@/pages/main/catalogue/fiche";
@@ -68,6 +71,10 @@ export default function App() {
             path={`${paths.revendeurs}/:id`}
             element={<RevendeurFichePage />}
           />
+          <Route path={paths.tournees} element={<TourneesPage />} />
+          <Route path={tourneeNouvellePath} element={<TourneeFormulairePage />} />
+          <Route path={`${paths.tournees}/:id`} element={<TourneeFichePage />} />
+          <Route path={`${paths.tournees}/:id/modifier`} element={<TourneeFormulairePage />} />
           <Route path={paths.stockEtat} element={<EtatStocksPage />} />
           <Route path={paths.stockMouvements} element={<MouvementsPage />} />
           <Route path={paths.stockInventaire} element={<InventairePage />} />

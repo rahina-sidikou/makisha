@@ -4,6 +4,9 @@ import { LoadFailure } from "@/components/shared/load-failure";
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { tableClasses } from "@/components/shared/table-classes";
+import { StatutLivraisonBadge } from "@/components/shared/tournees/badges";
+import { LivraisonPanneau } from "@/components/shared/tournees/livraison-panneau";
+import { PlanifierDialog } from "@/components/shared/tournees/planifier-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -45,9 +48,18 @@ export default function CommandeFichePage() {
   const [etape, setEtape] = useState<Etape | null>(null);
   const [etapeOpen, setEtapeOpen] = useState(false);
   const [annulationOpen, setAnnulationOpen] = useState(false);
+  const [livraisonOuverte, setLivraisonOuverte] = useState<string | null>(null);
+  const [planifierOpen, setPlanifierOpen] = useState(false);
 
   const commande = data?.commande ?? null;
   const modifiable = commande !== null && ["devis", "confirmee", "en_preparation"].includes(commande.statut);
+  // Une livraison à planifier : commande confirmée, rien en attente, pas encore tout livré.
+  const livraisons = data?.livraisons ?? [];
+  const derniere = livraisons[livraisons.length - 1] ?? null;
+  const aPlanifier =
+    commande !== null &&
+    ["confirmee", "en_preparation", "en_livraison"].includes(commande.statut) &&
+    !livraisons.some((l) => l.statut === "planifiee" || l.statut === "en_cours");
   const message = (echec: Echec | null) => {
     if (!echec) {
       reload();
@@ -304,21 +316,48 @@ export default function CommandeFichePage() {
                     ? tFiche("livraison.souhaitee", { date: formatDate(commande.date_livraison_souhaitee) })
                     : tFiche("livraison.pasDeDate")}
                 </p>
-                {data.livraisons.length > 0 ? (
-                  <ul className="grid gap-1.5 text-sm">
+                {data.livraisons.length > 0 && (
+                  <ul className="grid gap-2 text-sm">
                     {data.livraisons.map((l) => (
-                      <li key={l.id} className="text-gray-700 dark:text-gray-300">
-                        {l.livree_le ? tFiche("livraison.faite", { date: formatDate(l.livree_le) }) : tFiche("livraison.prevue", { date: l.date_prevue ? formatDate(l.date_prevue) : "—" })}
+                      <li key={l.id}>
+                        <button
+                          type="button"
+                          onClick={() => setLivraisonOuverte(l.id)}
+                          className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-gray-50 dark:hover:bg-white/[0.03]"
+                        >
+                          <span className="text-gray-700 dark:text-gray-300">
+                            {l.livree_le
+                              ? tFiche("livraison.faite", { date: formatDate(l.livree_le) })
+                              : tFiche("livraison.prevue", { date: l.date_prevue ? formatDate(l.date_prevue) : "—" })}
+                            {l.livreur_nom && <span className="block text-xs text-gray-500 dark:text-gray-400">{l.livreur_nom}</span>}
+                          </span>
+                          <StatutLivraisonBadge statut={l.statut} />
+                        </button>
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{tFiche("livraison.module")}</p>
+                )}
+                {aPlanifier && (
+                  <Button type="button" size="sm" onClick={() => setPlanifierOpen(true)}>
+                    <TruckDeliveryIcon />
+                    {tFiche(derniere?.statut === "echouee" || derniere?.statut === "partielle" ? "livraison.reprendre" : "livraison.planifier")}
+                  </Button>
+                )}
+                {data.livraisons.length === 0 && !aPlanifier && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{tFiche("livraison.pasEncore")}</p>
                 )}
               </Card>
             </div>
           </div>
 
+          <LivraisonPanneau livraisonId={livraisonOuverte} onClose={() => setLivraisonOuverte(null)} onChanged={reload} />
+          <PlanifierDialog
+            open={planifierOpen}
+            onOpenChange={setPlanifierOpen}
+            commande={{ id: commande.id, numero: commande.numero, revendeur_nom: commande.revendeur_nom }}
+            remplaceId={derniere?.statut === "echouee" || derniere?.statut === "partielle" ? derniere.id : null}
+            onDone={reload}
+          />
           <ConfirmDialog
             open={etapeOpen}
             onOpenChange={setEtapeOpen}

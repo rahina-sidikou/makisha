@@ -35,6 +35,7 @@ import { FicheJournees } from "./fiche-journees";
 import { FichePortefeuille } from "./fiche-portefeuille";
 import { FicheResume } from "./fiche-resume";
 import { FicheStock } from "./fiche-stock";
+import { FicheTournees } from "./fiche-tournees";
 import { FicheVisites } from "./fiche-visites";
 
 // Dans l'ordre du cahier des charges (section 4.7).
@@ -256,6 +257,10 @@ export default function CommercialFichePage() {
 
             <TabsContent value="stock">
               <FicheStock agentId={commercial.id} />
+            </TabsContent>
+
+            <TabsContent value="tournees">
+              <FicheTournees agentId={commercial.id} />
             </TabsContent>
 
             <TabsContent value="portefeuille">

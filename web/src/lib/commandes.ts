@@ -1,6 +1,7 @@
 import { chargerZones } from "@/lib/comptes";
 import type { CommercialChoix, NiveauRevendeur, StatutRevendeur } from "@/lib/revendeurs";
 import { supabase } from "@/lib/supabase";
+import type { StatutLivraison } from "@/lib/tournees";
 import type { PostgrestError } from "@supabase/supabase-js";
 
 /**
@@ -88,9 +89,10 @@ export interface PaiementCommande {
 
 export interface LivraisonCommande {
   id: string;
-  statut: string;
+  statut: StatutLivraison;
   date_prevue: string | null;
   livree_le: string | null;
+  livreur_nom: string | null;
 }
 
 /** Revendeur proposé dans le formulaire, avec ce qu'il faut savoir de son crédit. */
@@ -180,10 +182,9 @@ export async function chargerFicheCommande(id: string) {
     supabase.from("commande_lignes_detail").select("*").eq("commande_id", id).order("created_at"),
     supabase.from("commande_paiements").select("*").eq("commande_id", id).order("encaisse_le"),
     supabase
-      .from("livraisons")
-      .select("id, statut, date_prevue, livree_le")
+      .from("livraisons_liste")
+      .select("id, statut, date_prevue, livree_le, livreur_nom")
       .eq("commande_id", id)
-      .is("deleted_at", null)
       .order("created_at"),
   ]);
   for (const result of [commande, lignes, paiements, livraisons]) {

@@ -401,9 +401,7 @@
       },
       "soon": "Cet onglet sera rempli au module {module}.",
       "soonDetails": {
-        "commandes": "Les commandes prises par ce commercial, avec leur état.",
         "paiements": "Les encaissements faits par ce commercial et ses reversements au siège.",
-        "stock": "Les produits que ce commercial transporte, lot par lot.",
         "tournees": "Les tournées préparées pour ce commercial et leur avancement."
       },
       "stats": {
@@ -497,6 +495,18 @@
         "mouvements": "Derniers mouvements",
         "tous": "Tous ses mouvements",
         "aucunMouvement": "Aucun mouvement pour l’instant."
+      },
+      "tournees": {
+        "aucune": "Aucune tournée pour ce commercial.",
+        "colonnes": {
+          "jour": "Jour",
+          "tournee": "Tournée",
+          "statut": "État",
+          "arrets": "Arrêts",
+          "livraisons": "Livraisons"
+        },
+        "arretsValeur": "{faits} faits sur {total}{sautes, plural, =0 {} one {, # sauté} other {, # sautés}}",
+        "livraisonsValeur": "{livrees} sur {total}"
       }
     }
   },
@@ -531,11 +541,11 @@
     "alertes": "Tout ce qui demande votre attention : passages non confirmés, ruptures de stock, crédits dépassés, retards de paiement.",
     "commerciaux": "Ajouter, modifier ou désactiver un commercial, fixer ses objectifs et suivre ses résultats.",
     "revendeurs": "Fiche de chaque point de vente : coordonnées, position GPS, commercial attitré, plafond de crédit, historique.",
-    "tournees": "Préparer les tournées, suivre les arrêts et les livraisons de la journée.",
+    "tournees": "Planifier les tournées, suivre les arrêts et les livraisons, avec leurs preuves.",
     "commandes": "Toutes les commandes prises sur le terrain, leur état et leur détail.",
     "catalogue": "Produits, unités de vente et grilles de prix.",
     "promotions": "Remises et offres limitées dans le temps.",
-    "stockEtat": "Quantités disponibles à l’entrepôt central, chez chaque commercial et chez les revendeurs.",
+    "stockEtat": "Ce qu’il y a à l’entrepôt, chez chaque commercial et chez les revendeurs.",
     "stockMouvements": "Le cahier des entrées et des sorties : chaque sac reçu, chargé, livré ou perdu, avec qui et quand.",
     "stockLots": "Lots reçus et produits qui approchent de leur date de péremption.",
     "entrepots": "Les lieux où l’on garde la marchandise : les créer, les modifier, les désactiver.",
@@ -1523,7 +1533,9 @@
         "pasDeDate": "Pas de date de livraison souhaitée.",
         "faite": "Livrée le {date}",
         "prevue": "Livraison prévue le {date}",
-        "module": "La livraison se planifiera avec le module Tournées et livraisons."
+        "planifier": "Planifier la livraison",
+        "reprendre": "Replanifier la livraison",
+        "pasEncore": "La livraison se planifie une fois la commande confirmée."
       },
       "etapes": {
         "confirmer": {
@@ -1712,8 +1724,6 @@
       "ou": "Entrepôt",
       "tousEntrepots": "Tous les entrepôts",
       "exporter": "Exporter",
-      "inventaire": "Inventaire",
-      "mouvement": "Nouveau mouvement",
       "aucun": "Aucun produit ne correspond.",
       "colonnes": {
         "produit": "Produit",
@@ -1721,7 +1731,8 @@
         "commerciaux": "Chez les commerciaux",
         "revendeurs": "Chez les revendeurs (estimé)",
         "etat": "État",
-        "valeur": "Valeur"
+        "valeur": "Valeur",
+        "entrepot": "À l’entrepôt"
       },
       "seuil": "seuil {quantite}",
       "etats": {
@@ -1729,7 +1740,7 @@
         "bas": "Stock bas",
         "ok": "Suffisant"
       },
-      "legende": "Cliquez sur un produit pour voir où il se trouve. Chez les revendeurs, c’est une estimation : dernier relevé de stock, plus les livraisons, moins les retours.",
+      "legende": "Cliquez sur un produit pour voir où il se trouve. Chez les revendeurs, c’est une estimation : dernier relevé, plus les livraisons, moins les retours. Pour faire entrer ou sortir du stock, allez dans « Mouvements ».",
       "csv": {
         "fichier": "etat-des-stocks",
         "code": "Code",
@@ -1883,7 +1894,7 @@
     "inventaire": {
       "title": "Inventaire",
       "description": "Comptez le stock d’un entrepôt ou d’un commercial ; chaque écart devient un ajustement.",
-      "retour": "État des stocks",
+      "retour": "Mouvements de stock",
       "ou": "Où comptez-vous ?",
       "ouAide": "Un entrepôt, ou le stock d’un commercial (par exemple à son retour de tournée).",
       "choisir": "Choisir un entrepôt ou un commercial",
@@ -1916,6 +1927,231 @@
         "enregistrer": "{nombre, plural, =0 {Enregistrer les écarts} one {Enregistrer # écart} other {Enregistrer # écarts}}",
         "aide": "Chaque écart devient un mouvement « ajustement », avec votre nom et le motif."
       }
+    }
+  },
+  "tournees": {
+    "title": "Tournées et livraisons",
+    "ajouter": "Nouvelle tournée",
+    "onglets": {
+      "calendrier": "Calendrier des tournées",
+      "livraisons": "Livraisons"
+    },
+    "statuts": {
+      "planifiee": "Planifiée",
+      "en_cours": "En cours",
+      "terminee": "Terminée",
+      "annulee": "Annulée"
+    },
+    "livraisons": {
+      "statuts": {
+        "planifiee": "Planifiée",
+        "en_cours": "En cours",
+        "livree": "Livrée",
+        "partielle": "Livrée en partie",
+        "echouee": "Échouée",
+        "annulee": "Annulée"
+      },
+      "vues": {
+        "label": "Où en sont les livraisons",
+        "aPlanifier": "Commandes à planifier",
+        "planifiee": "Planifiées",
+        "en_cours": "En cours",
+        "echouee": "Échouées",
+        "livree": "Livrées"
+      },
+      "recherche": "Commande, revendeur ou livreur",
+      "vides": {
+        "aPlanifier": "Toutes les commandes confirmées ont une livraison prévue.",
+        "planifiee": "Aucune livraison planifiée.",
+        "en_cours": "Aucune livraison en cours.",
+        "echouee": "Aucune livraison échouée.",
+        "livree": "Aucune livraison faite pour l’instant."
+      },
+      "colonnes": {
+        "commande": "Commande",
+        "revendeur": "Revendeur",
+        "souhaitee": "Souhaitée le",
+        "derniere": "Dernière tentative",
+        "montant": "Montant",
+        "action": "Action",
+        "livreur": "Livreur",
+        "date": "Date",
+        "tournee": "Tournée",
+        "statut": "État"
+      },
+      "jamais": "Pas encore",
+      "planifier": "Planifier",
+      "voirTournee": "Voir la tournée",
+      "horsTournee": "Hors tournée",
+      "legende": "Cliquez sur une commande pour voir la livraison, sa preuve, et la valider ou la replanifier. Une livraison validée fait sortir la marchandise du stock du livreur.",
+      "entrepot": "Siège (entrepôt)"
+    },
+    "arrets": {
+      "statuts": {
+        "prevu": "Prévu",
+        "fait": "Fait",
+        "saute": "Sauté"
+      }
+    },
+    "echecs": {
+      "refuse": "Vous n’avez pas le droit de faire cette opération."
+    },
+    "calendrier": {
+      "precedente": "Semaine précédente",
+      "suivante": "Semaine suivante",
+      "semaine": "Semaine du {debut} au {fin}",
+      "cetteSemaine": "Cette semaine",
+      "aide": "Cliquez sur une case vide pour planifier une tournée ce jour-là.",
+      "commercial": "Commercial",
+      "desactive": "Désactivé",
+      "progression": "{faits}/{total} arrêts",
+      "aCharger": "À charger",
+      "echecs": "{nombre, plural, one {# livraison échouée} other {# livraisons échouées}}",
+      "planifier": "Planifier une tournée pour {nom} le {jour}",
+      "aucunCommercial": "Aucun commercial actif."
+    },
+    "planifier": {
+      "titre": "Planifier la livraison de {numero}",
+      "titreReprise": "Replanifier la livraison de {numero}",
+      "description": "Chez {revendeur}. Choisissez une tournée, ou un jour et un livreur.",
+      "tournee": "Dans une tournée",
+      "horsTournee": "Hors tournée",
+      "tourneeAide": "Le livreur et le jour sont ceux de la tournée ; un arrêt « livraison » y est ajouté.",
+      "horsTourneeAide": "Sans tournée : indiquez le jour et le commercial qui livre.",
+      "date": "Jour de livraison",
+      "livreur": "Livreur",
+      "choisir": "Choisir",
+      "enregistrer": "Planifier"
+    },
+    "validation": {
+      "titre": "Valider la livraison de {numero}",
+      "description": "Chez {revendeur}. Pas de livraison validée sans preuve : la photo du bon signé, par exemple.",
+      "issue": "Résultat de la livraison",
+      "issues": {
+        "livree": "Tout livré",
+        "partielle": "Livré en partie",
+        "echouee": "Échec"
+      },
+      "motif": "Motif de l’échec (obligatoire)",
+      "motifExemple": "Exemple : boutique fermée, gérant absent, refus",
+      "partielleAide": "Quantité réellement remise, produit par produit :",
+      "reste": "Reste à livrer : {quantite}",
+      "remisDe": "Quantité remise : {produit}",
+      "receptionnaire": "Nom de la personne qui a reçu",
+      "photo": "Photo de la preuve (obligatoire)",
+      "photoAide": "Le bon de livraison signé, ou la marchandise déposée. JPEG, PNG ou WebP, 10 Mo au plus.",
+      "photoEchec": "La photo n’a pas pu être envoyée. Vérifiez le fichier et réessayez.",
+      "enregistrer": {
+        "livree": "Valider la livraison",
+        "partielle": "Valider la livraison partielle",
+        "echouee": "Enregistrer l’échec"
+      }
+    },
+    "panneau": {
+      "introuvable": "Cette livraison est introuvable.",
+      "titre": "Livraison de {numero}",
+      "livreur": "Livreur",
+      "prevue": "Prévue le",
+      "tournee": "Tournée",
+      "voir": "Voir",
+      "horsTournee": "Hors tournée",
+      "chargee": "Chargée dans le véhicule",
+      "pasChargee": "Pas encore",
+      "commande": "Commande",
+      "produits": "Produits",
+      "resteSur": "reste {reste} sur {commande}",
+      "remisSur": "{remis} remis sur {commande}",
+      "preuve": "Preuve de livraison",
+      "remiseLe": "Remise le {date} à {nom}.",
+      "inconnu": "une personne non indiquée",
+      "preuveAlt": "Preuve de livraison",
+      "preuveIndisponible": "La photo n’est pas disponible.",
+      "position": "Position au moment de la livraison : {latitude}, {longitude}",
+      "echec": "Pourquoi la livraison a échoué",
+      "historique": "Livraisons de cette commande",
+      "actions": {
+        "valider": "Valider la livraison",
+        "deplacer": "Changer le jour ou le livreur",
+        "replanifier": "Replanifier",
+        "livrerReste": "Livrer le reste",
+        "annuler": "Annuler la livraison"
+      },
+      "annuler": {
+        "titre": "Annuler la livraison de {numero} ?",
+        "description": "La commande reste à livrer : elle revient dans les commandes à planifier.",
+        "confirmer": "Annuler la livraison"
+      },
+      "entrepot": "Le siège, depuis l’entrepôt"
+    },
+    "fiche": {
+      "introuvable": "Cette tournée est introuvable.",
+      "titre": "Tournée du {jour} · {nom}",
+      "retour": "Toutes les tournées",
+      "depart": "départ : {entrepot}",
+      "modifier": "Modifier",
+      "charger": "Charger le véhicule",
+      "annuler": "Annuler la tournée",
+      "chiffres": {
+        "arrets": "Arrêts faits",
+        "sautes": "Arrêts sautés",
+        "livrees": "Livraisons faites",
+        "echouees": "Livraisons échouées",
+        "surTotal": "{n} / {total}"
+      },
+      "aChargerAide": "{nombre, plural, one {# livraison n’est pas encore chargée} other {# livraisons ne sont pas encore chargées}} dans le véhicule.",
+      "arrets": "Arrêts, dans l’ordre",
+      "arrive": "Arrivé à {heure}",
+      "saute": "Sauté à {heure} : {motif}",
+      "voirLivraison": "Voir la livraison",
+      "sansPosition": "Aucun arrêt n’a de position GPS : la carte s’affichera quand les points de vente seront placés.",
+      "legendeCarte": "Bleu : prévu · vert : fait · orange : sauté. Le carré noir est l’entrepôt de départ.",
+      "chargerConfirmer": {
+        "titre": "Charger le véhicule ?",
+        "description": "Ce qu’il reste à livrer ({nombre, plural, one {# livraison} other {# livraisons}}) sort de l’entrepôt et passe dans le stock embarqué du commercial. Départ : {entrepot} · commercial : {nom}. Le lot qui périme le premier sort d’abord."
+      },
+      "chargerFait": "{nombre, plural, =0 {Rien à charger : tout est déjà livré.} one {# produit chargé dans le véhicule.} other {# produits chargés dans le véhicule.}}",
+      "annulerConfirmer": {
+        "titre": "Annuler cette tournée ?",
+        "description": "Ses livraisons encore prévues reviennent dans les commandes à planifier."
+      }
+    },
+    "formulaire": {
+      "titreNouvelle": "Nouvelle tournée",
+      "titreModifier": "Modifier la tournée",
+      "retourFiche": "Retour à la tournée",
+      "retourListe": "Toutes les tournées",
+      "nonModifiable": "Cette tournée est introuvable, ou elle a déjà commencé : elle ne se modifie plus.",
+      "tournee": "La tournée",
+      "jour": "Jour",
+      "commercial": "Commercial",
+      "choisir": "Choisir",
+      "entrepot": "Entrepôt de départ",
+      "sansEntrepot": "Aucun",
+      "vehicule": "Véhicule",
+      "vehiculeExemple": "Exemple : tricycle NE-4521",
+      "nom": "Nom (facultatif)",
+      "nomExemple": "Exemple : Niamey rive gauche",
+      "arrets": "Arrêts",
+      "arretsAide": "Dans l’ordre de passage. Ajoutez un revendeur à visiter, ou une commande à livrer ci-dessous.",
+      "aucunArret": "Aucun arrêt pour l’instant.",
+      "objet": "Objet de l’arrêt",
+      "monter": "Monter",
+      "descendre": "Descendre",
+      "retirer": "Retirer",
+      "rechercheRevendeur": "Ajouter un revendeur à visiter",
+      "aLivrer": "Commandes à livrer",
+      "aLivrerAide": "Commandes confirmées qui n’ont pas encore de livraison prévue. Celles des revendeurs du commercial choisi d’abord.",
+      "rienALivrer": "Aucune commande en attente de livraison.",
+      "souhaitee": "souhaitée le {date}",
+      "dejaEchouee": "déjà une tentative échouée",
+      "ajouterLivraison": "Livrer",
+      "carteVide": "Les arrêts s’afficheront ici sur la carte.",
+      "sansPosition": "{nombre, plural, one {# arrêt n’a pas de position GPS} other {# arrêts n’ont pas de position GPS}} : absents de la carte.",
+      "recap": "Récapitulatif",
+      "recapTexte": "{arrets, plural, =0 {Aucun arrêt} one {# arrêt} other {# arrêts}}, dont {livraisons, plural, =0 {aucune livraison} one {# livraison} other {# livraisons}}.",
+      "sansEntrepotAide": "Sans entrepôt de départ, le véhicule ne pourra pas être chargé depuis l’application.",
+      "enregistrer": "Enregistrer la tournée",
+      "incomplet": "Choisissez le jour, le commercial et au moins un arrêt."
     }
   }
 }

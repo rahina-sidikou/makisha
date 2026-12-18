@@ -46,3 +46,9 @@ export const commandeDocumentPath = (id: string, type: "devis" | "bon-de-livrais
 /** État des stocks d'un entrepôt, mouvements d'un endroit (entrepôt, commercial, revendeur). */
 export const stockEntrepotPath = (id: string) => `${paths.stockEtat}?ou=${id}`;
 export const mouvementsPath = (id: string) => `${paths.stockMouvements}?ou=${id}`;
+
+/** Tournées : saisie, fiche, modification ; livraisons (onglet de la même page). */
+export const tourneeNouvellePath = `${paths.tournees}/nouvelle`;
+export const tourneePath = (id: string) => `${paths.tournees}/${id}`;
+export const tourneeModifierPath = (id: string) => `${paths.tournees}/${id}/modifier`;
+export const livraisonsPath = `${paths.tournees}?vue=livraisons`;

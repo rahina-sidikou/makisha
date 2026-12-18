@@ -212,3 +212,46 @@ export const etapesDesVisites = (
       ? [{ latitude, longitude, confirmee: visite.passage_confirme, titre: visite.revendeur_nom }]
       : [];
   });
+
+/** Arrêt de tournée numéroté : bleu prévu, vert fait, orange sauté. */
+export function iconeArret(numero: number, statut: "prevu" | "fait" | "saute") {
+  const couleur = statut === "fait" ? COULEURS.recente : statut === "saute" ? COULEURS.heures : COULEURS.normal;
+  return L.divIcon({
+    className: "",
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    html: `<span class="flex size-[26px] items-center justify-center rounded-full border-2 border-white text-[11px] font-semibold text-white" style="background:${couleur};${ombre}">${numero}</span>`,
+  });
+}
+
+export interface ArretCarte extends PointTrajet {
+  numero: number;
+  statut: "prevu" | "fait" | "saute";
+  titre: string;
+}
+
+/**
+ * Une tournée : l'entrepôt de départ, puis les arrêts numérotés, reliés dans
+ * l'ordre de passage.
+ */
+export function coucheTournee(arrets: ArretCarte[], depart: (PointTrajet & { titre: string }) | null) {
+  const couche = L.featureGroup();
+  const points = [
+    ...(depart ? [L.latLng(depart.latitude, depart.longitude)] : []),
+    ...arrets.map((a) => L.latLng(a.latitude, a.longitude)),
+  ];
+  if (points.length > 1) {
+    L.polyline(points, { color: COULEURS.trajet, weight: 3, opacity: 0.6, dashArray: "6 6" }).addTo(couche);
+  }
+  if (depart) {
+    L.marker([depart.latitude, depart.longitude], { icon: iconeEntrepot(false) })
+      .bindTooltip(texte(depart.titre))
+      .addTo(couche);
+  }
+  for (const arret of arrets) {
+    L.marker([arret.latitude, arret.longitude], { icon: iconeArret(arret.numero, arret.statut), zIndexOffset: 500 })
+      .bindTooltip(texte(arret.titre))
+      .addTo(couche);
+  }
+  return couche;
+}

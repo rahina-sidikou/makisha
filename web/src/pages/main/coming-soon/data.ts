@@ -10,7 +10,6 @@ import {
   MailIcon,
   PieChartIcon,
   TrashBinIcon,
-  TruckDeliveryIcon,
 } from "@/icons";
 import type { ComponentType } from "react";
 
@@ -27,12 +26,6 @@ export interface ComingSoonEntry {
 // Une entrée sort de cette liste dès que sa vraie page existe.
 export const comingSoonPages: ComingSoonEntry[] = [
   { key: "alertes", path: paths.alertes, module: 10, icon: BellIcon },
-  {
-    key: "tournees",
-    path: paths.tournees,
-    module: 8,
-    icon: TruckDeliveryIcon,
-  },
   { key: "paiements", path: paths.paiements, module: 9, icon: DollarIcon },
   { key: "creances", path: paths.creances, module: 9, icon: ClockIcon },
   { key: "relances", path: paths.relances, module: 9, icon: MailIcon },

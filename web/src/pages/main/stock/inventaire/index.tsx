@@ -43,7 +43,7 @@ export default function InventairePage() {
       <PageMeta title={t("title")} description={t("description")} />
       <PageBreadcrumb pageTitle={t("title")} />
       <Link
-        to={paths.stockEtat}
+        to={paths.stockMouvements}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-brand-500 dark:text-gray-400"
       >
         <ArrowLeftIcon data-flip-rtl className="size-4" />
@@ -68,7 +68,7 @@ export default function InventairePage() {
               className="w-full sm:max-w-md"
               disabled={endroits.loading}
               options={(endroits.data ?? [])
-                .filter((e) => e.actif || e.type === "agent")
+                .filter((e) => e.type === "agent" || e.actif)
                 .map((e) => ({ value: e.id, label: e.type === "agent" ? t("commercial", { nom: e.nom }) : e.nom }))}
             />
           </Card>

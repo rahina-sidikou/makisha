@@ -77,6 +77,7 @@ function Contenu({ produit, lignes, revendeurs }: { produit: ProduitStock; ligne
         ))}
       </Section>
 
+{commerciaux.length > 0 && (
       <Section titre={t("commerciaux")} vide={t("aucunCommercial")}>
         {commerciaux.map((c) => (
           <li key={c.id} className="py-2.5">
@@ -84,6 +85,7 @@ function Contenu({ produit, lignes, revendeurs }: { produit: ProduitStock; ligne
           </li>
         ))}
       </Section>
+      )}
 
       <Section titre={t("revendeurs")} vide={t("aucunRevendeur")} aide={t("revendeursAide")}>
         {revendeurs.map((r) => (
