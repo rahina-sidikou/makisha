@@ -61,6 +61,11 @@ declare
   v_annee constant text := to_char(public.aujourdhui(), 'YYYY');
   v_hier constant date := public.aujourdhui() - 1;
   v_avant_hier constant date := public.aujourdhui() - 2;
+  -- Historique des ventes (rapports).
+  v_h record;
+  v_h_jour date;
+  v_h_cmd uuid;
+  v_h_mois int;
 begin
   -- ------------------------------------------------------------- siège
   v_admin := public.fn_creer_compte('administrateur', 'Aïchatou Moussa', v_mot_de_passe,
@@ -409,6 +414,66 @@ begin
   join public.revendeurs r on r.id = c.revendeur_id;
   perform public.fn_planifier_relances();
   update public.revendeurs set statut = 'suspendu' where id = v_r8;
+
+  -- Deux ans de ventes livrées et payées, pour les rapports (saisonnalité,
+  -- prévision) : engrais et semences partent avant et pendant les pluies,
+  -- les produits de traitement pendant l'hivernage. Les douze derniers
+  -- mois, 20 % de plus que l'année d'avant. Commandes datées d'au moins
+  -- deux mois, toutes réglées : pas de créance ni d'alerte en plus.
+  update public.revendeurs set created_at = now() - interval '26 months' where id in (v_r1, v_r3, v_r5, v_r7);
+  -- Coûts de revient d'il y a deux ans (8 % de moins), pour les marges passées.
+  insert into public.couts_produits (produit_id, cout_unitaire, date_debut)
+  select k.produit_id, round(k.cout_unitaire * .92, -2), v_jour - 800
+  from public.couts_produits k where k.date_debut = v_jour - 45;
+  alter table public.commandes disable trigger trg_surveiller_credit;
+  for v_h in
+    select m, x.rev, x.agent, x.rang, x.produits, pr.code_agent
+    from generate_series(2, 24) m
+    cross join (values
+      (v_r1, v_c1, 0, '{"UREE-50": 10, "NPK-50": 8, "HERBI-1": 6}'::jsonb),
+      (v_r3, v_c1, 1, '{"NPK-50": 6, "DAP-50": 4, "NIEBE-10": 3}'::jsonb),
+      (v_r5, v_c3, 2, '{"UREE-50": 8, "NIEBE-10": 6, "INSECT-1": 4}'::jsonb),
+      (v_r7, v_c4, 3, '{"NPK-50": 5, "MAIS-25": 4, "HERBI-1": 3}'::jsonb)
+    ) as x(rev, agent, rang, produits)
+    join public.profiles pr on pr.id = x.agent
+  loop
+    v_h_jour := (v_mois - make_interval(months => v_h.m))::date + 8 + 3 * v_h.rang;
+    v_h_mois := extract(month from v_h_jour)::int;
+    v_h_cmd := gen_random_uuid();
+    insert into public.commandes (id, numero, revendeur_id, agent_id, date_commande, saisie_le)
+    values (v_h_cmd, v_h.code_agent || '-' || to_char(v_h_jour, 'YYYY') || '-' || lpad((100 + 4 * v_h.m + v_h.rang)::text, 5, '0'),
+            v_h.rev, v_h.agent, v_h_jour, v_h_jour + time '10:00');
+    insert into public.commande_lignes (commande_id, produit_id, quantite)
+    select v_h_cmd, p.id, q.quantite
+    from jsonb_each_text(v_h.produits) as e(code, base)
+    join public.produits p on p.code = e.code
+    cross join lateral (
+      select ceil(e.base::numeric
+        * case
+            when e.code in ('UREE-50', 'NPK-50', 'DAP-50') then (array[.2, .2, .3, .5, 1, 1.6, 1.5, .9, .4, .3, .3, .4])[v_h_mois]
+            when e.code in ('NIEBE-10', 'MAIS-25') then (array[0, 0, .1, .3, 1.2, 1.5, .6, .1, 0, 0, 0, 0])[v_h_mois]
+            else (array[.1, .1, .1, .2, .4, 1, 1.3, 1.2, .8, .4, .2, .1])[v_h_mois]
+          end
+        * case when v_h.m > 12 then 1 else 1.2 end) as quantite
+    ) q
+    where q.quantite > 0;
+    if not found then
+      delete from public.commandes where id = v_h_cmd;
+      continue;
+    end if;
+    update public.commandes set statut = 'livree' where id = v_h_cmd;
+    insert into public.paiements (revendeur_id, montant, mode_code, statut, encaisse_le, notes)
+    select v_h.rev, c.montant_total, 'especes', 'confirme', v_h_jour + 15 + time '11:00', 'Historique'
+    from public.commandes c where c.id = v_h_cmd;
+    insert into public.paiement_affectations (paiement_id, commande_id, montant)
+    select p.id, v_h_cmd, p.montant from public.paiements p
+    where p.revendeur_id = v_h.rev and p.notes = 'Historique'
+      and not exists (select 1 from public.paiement_affectations a where a.paiement_id = p.id);
+  end loop;
+  alter table public.commandes enable trigger trg_surveiller_credit;
+
+  -- Revendeurs sans commande depuis 30 jours ou plus : alerte « inactif ».
+  perform public.fn_surveiller_inactifs();
 
   -- Les visites avec commande ou encaissement se terminent après ceux-ci.
   update public.visites set depart_le = v_t1 + interval '65 minutes' where id = v_visite;

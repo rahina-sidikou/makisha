@@ -1,6 +1,7 @@
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/components/auth/route-guards";
 import AppLayout from "@/components/layout/app-layout";
 import { commandeNouvellePath, paths, tourneeNouvellePath } from "@/config/paths";
+import AlertesPage from "@/pages/main/alertes";
 import CartePage from "@/pages/main/carte";
 import CataloguePage from "@/pages/main/catalogue";
 import CommandesPage from "@/pages/main/commandes";
@@ -23,6 +24,8 @@ import CreancesPage from "@/pages/main/creances";
 import PaiementsPage from "@/pages/main/paiements";
 import RecuPaiementPage from "@/pages/main/paiements/recu";
 import RelancesPage from "@/pages/main/relances";
+import RapportsPage from "@/pages/main/rapports";
+import ImprimerRapportPage from "@/pages/main/rapports/imprimer";
 import CommercialFichePage from "@/pages/main/commerciaux/fiche";
 import HomePage from "@/pages/main/home/page";
 import { Error404Page } from "@/pages/main/pages";
@@ -54,10 +57,12 @@ export default function App() {
           element={<DocumentCommandePage />}
         />
         <Route path={`${paths.paiements}/:id/recu`} element={<RecuPaiementPage />} />
+        <Route path={`${paths.rapports}/imprimer`} element={<ImprimerRapportPage />} />
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path={paths.profil} element={<ProfilePage />} />
           <Route path={paths.carte} element={<CartePage />} />
+          <Route path={paths.alertes} element={<AlertesPage />} />
           <Route path={paths.revendeurs} element={<RevendeursPage />} />
           <Route path={paths.catalogue} element={<CataloguePage />} />
           <Route
@@ -88,6 +93,7 @@ export default function App() {
           <Route path={paths.paiements} element={<PaiementsPage />} />
           <Route path={paths.creances} element={<CreancesPage />} />
           <Route path={paths.relances} element={<RelancesPage />} />
+          <Route path={paths.rapports} element={<RapportsPage />} />
           <Route path={paths.commerciaux} element={<CommerciauxPage />} />
           <Route
             path={`${paths.commerciaux}/:id`}

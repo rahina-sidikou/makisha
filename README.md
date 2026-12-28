@@ -86,7 +86,7 @@ ils se lisent sur http://127.0.0.1:54324.
 | 7 | Stock | validé |
 | 8 | Tournées et livraisons | fait — à confirmer par l’entreprise |
 | 9 | Paiements, créances, relances | validé — photo du reçu au bureau à confirmer par l’entreprise |
-| 10 | Vue d'ensemble, alertes, rapports | à faire |
+| 10 | Vue d'ensemble, alertes, rapports | validé |
 | 11 | Administration : zones, réglages, journal, corbeille | à faire |
 
 L'application mobile est construite ensuite, sur la même base.

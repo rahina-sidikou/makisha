@@ -2,7 +2,7 @@ import { PassageBadge } from "@/components/shared/terrain/passage-badge";
 import { useTranslations } from "@/i18n";
 import type { Activite, MotifSansResultat, RaisonNonConfirme } from "@/lib/terrain";
 import { cn } from "@/utils";
-import { formatDistance, formatDuree, formatHeure, formatMontant } from "@/utils/format";
+import { formatDepuis, formatDistance, formatDuree, formatHeure, formatMontant } from "@/utils/format";
 
 // Couleur du repère de chaque ligne du fil.
 const repere: Record<Activite["type"], string> = {
@@ -18,8 +18,11 @@ const repere: Record<Activite["type"], string> = {
   arret_saute: "bg-red-500",
 };
 
-/** Fil d'activité : tout ce que le commercial a fait, dans l'ordre et avec l'heure. */
-export function FilActivite({ activites }: { activites: Activite[] }) {
+/**
+ * Fil d'activité : tout ce que le commercial a fait, dans l'ordre et avec
+ * l'heure. Avec `agent_nom`, le fil de toute l'équipe (vue d'ensemble).
+ */
+export function FilActivite({ activites }: { activites: (Activite & { agent_nom?: string })[] }) {
   const t = useTranslations("terrain.activites");
   const tMotifs = useTranslations("terrain.motifs");
 
@@ -76,6 +79,11 @@ export function FilActivite({ activites }: { activites: Activite[] }) {
             )}
           />
           <div className="grid min-w-0 gap-1.5">
+            {activite.agent_nom && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {activite.agent_nom} · {formatDepuis(activite.moment)}
+              </p>
+            )}
             <p className="text-sm text-gray-800 dark:text-white/90">{decrire(activite)}</p>
             {activite.type === "arrivee" && activite.confirme !== null && (
               <div className="flex flex-wrap items-center gap-2">

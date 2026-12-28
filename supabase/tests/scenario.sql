@@ -5,7 +5,7 @@ insert into test.ids (nom) values
   ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
   ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
   ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
-  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4'), ('cmd5'), ('rel2');
+  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4'), ('cmd5'), ('rel2'), ('rv4'), ('cmd6');
 create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
 
 create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
@@ -886,6 +886,98 @@ select test.v('… celle préparée le même jour est annulée', 'sup',
   $$select statut || '/' || erreur from public.relances where destinataire = '90000099'$$, 'annulee/Déjà relancé');
 select test.v('Créances : le revendeur figure avec son dû', 'sup',
   $$select total_du > 0 from public.creances_liste where revendeur_id = :rv1$$, 'true');
+
+-- ------------------------------------------------------------ module 10 : alertes
+select test.v('Revendeur enregistré il y a 60 jours, sans commande', 'sup', $$
+  with x as (insert into public.revendeurs (id, nom, telephone, zone_id, commercial_id)
+    values (:rv4, 'Boutique Endormie', '93000000', (select id from public.zones where nom = 'Niamey I'), :c1) returning 1) select count(*) from x$$, '1');
+select test.v('… (date d''enregistrement reculée)', 'postgres', $$
+  with x as (update public.revendeurs set created_at = now() - interval '60 days' where id = :rv4 returning 1) select count(*) from x$$, '1');
+select test.v('Contrôle du matin : alerte « revendeur inactif »', 'postgres', $$select public.fn_surveiller_inactifs() >= 1$$, 'true');
+select test.v('… gravité et texte', 'sup', $$
+  select gravite || '/' || statut || '/' || (message like '%60 jours%') from public.alertes_liste
+  where type = 'revendeur_inactif' and revendeur_id = :rv4$$, 'info/ouverte/true');
+select test.v('Le commercial voit l''alerte de son revendeur', 'c1',
+  $$select count(*) from public.alertes_liste where revendeur_id = :rv4$$, '1');
+select test.v('… mais ne la traite pas', 'c1', $$
+  with x as (update public.alertes set statut = 'vue' where revendeur_id = :rv4 returning 1) select count(*) from x$$, '0');
+select test.v('Le siège ne réécrit pas une alerte', 'sup',
+  $$update public.alertes set titre = 'Autre chose' where revendeur_id = :rv4$$, 'ERREUR 42501');
+select test.v('Le siège la marque « vue »', 'sup', $$
+  with x as (update public.alertes set statut = 'vue' where revendeur_id = :rv4 returning statut) select string_agg(statut::text, ',') from x$$, 'vue');
+select test.v('… puis « résolue » : date et auteur notés', 'sup', $$
+  with x as (update public.alertes set statut = 'resolue' where revendeur_id = :rv4 returning resolue_par = :sup and resolue_le is not null as ok)
+  select string_agg(ok::text, ',') from x$$, 'true');
+select test.v('Une alerte résolue ne se rouvre pas', 'sup',
+  $$update public.alertes set statut = 'ouverte' where revendeur_id = :rv4$$, 'ERREUR 23514');
+select test.v('Le lendemain, elle ne revient pas', 'postgres', $$
+  select public.fn_surveiller_inactifs() >= 0
+    and (select count(*) from public.alertes where revendeur_id = :rv4 and statut <> 'resolue') = 0$$, 'true');
+select test.v('Nouvelle alerte d''inactivité (simulée)', 'postgres', $$
+  with x as (insert into public.alertes (type, titre, revendeur_id) values ('revendeur_inactif', 'Test', :rv4) returning 1) select count(*) from x$$, '1');
+select test.v('Le revendeur commande', 'sup', $$
+  with x as (insert into public.commandes (id, revendeur_id, agent_id) values (:cmd6, :rv4, :c1) returning 1) select count(*) from x$$, '1');
+select test.v('… l''alerte se ferme d''elle-même', 'sup',
+  $$select string_agg(statut::text, ',') from public.alertes where revendeur_id = :rv4 and titre = 'Test'$$, 'resolue');
+
+-- ------------------------------------------------------- module 10 : vue d'ensemble
+select test.v('Vue d''ensemble : réservée au siège', 'c1',
+  $$select public.vue_ensemble(public.aujourdhui() - 6, public.aujourdhui())$$, 'ERREUR 42501');
+select test.v('… période à l''envers : refusée', 'sup',
+  $$select public.vue_ensemble(public.aujourdhui(), public.aujourdhui() - 1)$$, 'ERREUR 22023');
+select test.v('… 7 jours : une valeur par jour, total = chiffre d''affaires', 'sup', $$
+  with v as (select public.vue_ensemble(public.aujourdhui() - 6, public.aujourdhui()) as j)
+  select jsonb_array_length(j -> 'serie') || '/' ||
+    ((select sum((x ->> 'ca')::numeric) from jsonb_array_elements(j -> 'serie') x) = (j -> 'actuel' ->> 'ca')::numeric)
+  from v$$, '7/true');
+select test.v('… le chiffre d''affaires du jour compte les commandes du jour', 'sup', $$
+  select (public.vue_ensemble(public.aujourdhui(), public.aujourdhui()) -> 'actuel' ->> 'ca')::numeric
+    = (select coalesce(sum(montant_total), 0) from public.commandes
+       where deleted_at is null and statut not in ('devis', 'annulee') and date_commande = public.aujourdhui())$$, 'true');
+select test.v('… filtre région : seulement ses revendeurs', 'sup', $$
+  select (public.vue_ensemble(public.aujourdhui() - 30, public.aujourdhui(), (select id from public.zones where nom = 'Zinder' and niveau = 'region'))
+    -> 'actuel' ->> 'ca')::numeric
+    = (select coalesce(sum(c.montant_total), 0) from public.commandes c
+       join public.revendeurs r on r.id = c.revendeur_id join public.zones_regions zr on zr.zone_id = r.zone_id
+       join public.zones z on z.id = zr.region_id
+       where c.deleted_at is null and c.statut not in ('devis', 'annulee')
+         and c.date_commande between public.aujourdhui() - 30 and public.aujourdhui() and z.nom = 'Zinder')$$, 'true');
+select test.v('… alertes ouvertes et créances renvoyées', 'sup', $$
+  with v as (select public.vue_ensemble(public.aujourdhui() - 6, public.aujourdhui()) as j)
+  select (j -> 'alertes' ->> 'ouvertes')::int > 0 and (j -> 'creances' ->> 'total')::numeric > 0 from v$$, 'true');
+
+-- ------------------------------------------------------------- module 10 : rapports
+select test.v('Rapports : réservés au siège (coûts de revient)', 'c1',
+  $$select public.rapport_ventes(public.aujourdhui() - 30, public.aujourdhui(), 'produit')$$, 'ERREUR 42501');
+select test.v('… regroupement inconnu : refusé', 'sup',
+  $$select public.rapport_ventes(public.aujourdhui() - 30, public.aujourdhui(), 'couleur')$$, 'ERREUR 22023');
+select test.v('… plus de trois ans : refusé', 'sup',
+  $$select public.rapport_commerciaux(public.aujourdhui() - 2000, public.aujourdhui())$$, 'ERREUR 22023');
+select test.v('Ventes : même total par produit, par mois, par commercial', 'sup', $$
+  with p as (select sum((x ->> 'ca')::numeric) as t from jsonb_array_elements(public.rapport_ventes(public.aujourdhui() - 400, public.aujourdhui(), 'produit')) x),
+       m as (select sum((x ->> 'ca')::numeric) as t from jsonb_array_elements(public.rapport_ventes(public.aujourdhui() - 400, public.aujourdhui(), 'mois')) x),
+       c as (select sum((x ->> 'ca')::numeric) as t from jsonb_array_elements(public.rapport_ventes(public.aujourdhui() - 400, public.aujourdhui(), 'commercial')) x)
+  select p.t = m.t and m.t = c.t and p.t > 0 from p, m, c$$, 'true');
+select test.v('… total = commandes de la période', 'sup', $$
+  select (select sum((x ->> 'ca')::numeric) from jsonb_array_elements(public.rapport_ventes(public.aujourdhui() - 400, public.aujourdhui(), 'revendeur')) x)
+    = (select sum(montant_total) from public.commandes
+       where deleted_at is null and statut not in ('devis', 'annulee') and date_commande between public.aujourdhui() - 400 and public.aujourdhui())$$, 'true');
+select test.v('Marges : marge = chiffre d''affaires − coût quand le coût est connu', 'sup', $$
+  select bool_and((x ->> 'marge')::numeric = (x ->> 'ca_avec_cout')::numeric - (x ->> 'cout')::numeric)
+  from jsonb_array_elements(public.rapport_ventes(public.aujourdhui() - 400, public.aujourdhui(), 'produit')) x
+  where x ->> 'cout' is not null$$, 'true');
+select test.v('Saisonnalité : 12 mois', 'sup',
+  $$select jsonb_array_length(public.rapport_saisonnalite(extract(year from public.aujourdhui())::int))$$, '12');
+select test.v('Créances : même dû que la page Créances', 'sup', $$
+  select (select sum((x ->> 'total_du')::numeric) from jsonb_array_elements(public.rapport_creances(public.aujourdhui() - 30, public.aujourdhui())) x)
+    = (select sum(total_du) from public.creances_liste)$$, 'true');
+select test.v('Commerciaux, zones, stock, terrain : lisibles', 'sup', $$
+  select jsonb_typeof(public.rapport_commerciaux(public.aujourdhui() - 30, public.aujourdhui())) || '/' ||
+    jsonb_typeof(public.rapport_zones(public.aujourdhui() - 30, public.aujourdhui(), 'departement')) || '/' ||
+    jsonb_typeof(public.rapport_stock(public.aujourdhui() - 30, public.aujourdhui())) || '/' ||
+    jsonb_typeof(public.rapport_terrain(public.aujourdhui() - 30, public.aujourdhui()))$$, 'array/array/array/array');
+select test.v('Prévision : les trois mois à venir', 'sup',
+  $$select jsonb_array_length(public.rapport_prevision() -> 'mois')$$, '3');
 
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',

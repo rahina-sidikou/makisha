@@ -1,11 +1,9 @@
 import { paths } from "@/config/paths";
 import {
   BanknoteUndoIcon,
-  BellIcon,
   GearIcon,
   GlobeIcon,
   ListIcon,
-  PieChartIcon,
   TrashBinIcon,
 } from "@/icons";
 import type { ComponentType } from "react";
@@ -22,8 +20,6 @@ export interface ComingSoonEntry {
 
 // Une entrée sort de cette liste dès que sa vraie page existe.
 export const comingSoonPages: ComingSoonEntry[] = [
-  { key: "alertes", path: paths.alertes, module: 10, icon: BellIcon },
-  { key: "rapports", path: paths.rapports, module: 10, icon: PieChartIcon },
   {
     key: "zones",
     path: paths.zones,
