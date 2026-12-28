@@ -17,8 +17,11 @@ import TourneeFormulairePage from "@/pages/main/tournees/formulaire";
 import CommandeFichePage from "@/pages/main/commandes/fiche";
 import CommandeFormulairePage from "@/pages/main/commandes/formulaire";
 import ProduitFichePage from "@/pages/main/catalogue/fiche";
-import { comingSoonPages } from "@/pages/main/coming-soon/data";
-import ComingSoonPage from "@/pages/main/coming-soon/page";
+import CorbeillePage from "@/pages/main/administration/corbeille";
+import JournalPage from "@/pages/main/administration/journal";
+import ModesPaiementPage from "@/pages/main/administration/modes-paiement";
+import ReglagesPage from "@/pages/main/administration/reglages";
+import ZonesPage from "@/pages/main/administration/zones";
 import CommerciauxPage from "@/pages/main/commerciaux";
 import CreancesPage from "@/pages/main/creances";
 import PaiementsPage from "@/pages/main/paiements";
@@ -42,9 +45,6 @@ import {
 } from "@/pages/others/auth";
 import "flatpickr/dist/flatpickr.css";
 import { Route, Routes } from "react-router";
-
-const sharedPages = comingSoonPages.filter((page) => !page.adminOnly);
-const adminPages = comingSoonPages.filter((page) => page.adminOnly);
 
 export default function App() {
   return (
@@ -100,27 +100,17 @@ export default function App() {
             element={<CommercialFichePage />}
           />
 
-          {sharedPages.map((page) => (
-            <Route
-              key={page.key}
-              path={page.path}
-              element={<ComingSoonPage page={page} />}
-            />
-          ))}
-
           {/* Administration : administrateur seulement */}
           <Route element={<RequireAdmin />}>
             <Route
               path={paths.utilisateurs}
               element={<UtilisateursPage />}
             />
-            {adminPages.map((page) => (
-              <Route
-                key={page.key}
-                path={page.path}
-                element={<ComingSoonPage page={page} />}
-              />
-            ))}
+            <Route path={paths.zones} element={<ZonesPage />} />
+            <Route path={paths.modesPaiement} element={<ModesPaiementPage />} />
+            <Route path={paths.reglages} element={<ReglagesPage />} />
+            <Route path={paths.journal} element={<JournalPage />} />
+            <Route path={paths.corbeille} element={<CorbeillePage />} />
           </Route>
         </Route>
       </Route>

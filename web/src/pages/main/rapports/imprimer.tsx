@@ -1,5 +1,5 @@
 import { LoadFailure } from "@/components/shared/load-failure";
-import { LogoIcon } from "@/components/shared/logo";
+import { LogoEntreprise } from "@/components/shared/logo";
 import { PageMeta } from "@/components/shared/page-meta";
 import { Button } from "@/components/ui/button";
 import { useRemoteData } from "@/hooks/use-remote-data";
@@ -65,7 +65,7 @@ export default function ImprimerRapportPage() {
       <article className="mx-auto grid max-w-[297mm] gap-5 bg-white p-[10mm] text-gray-900 shadow-theme-md print:max-w-none print:p-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <LogoIcon className="size-10 shrink-0" />
+            <LogoEntreprise logo={entreprise.logo} nom={entreprise.nom} className="size-10 shrink-0" />
             <div>
               <p className="text-base font-semibold">{entreprise.nom}</p>
               {entreprise.adresse && <p className="text-xs">{entreprise.adresse}</p>}

@@ -5,7 +5,7 @@ insert into test.ids (nom) values
   ('admin'), ('sup'), ('c1'), ('c2'), ('nouveau'), ('rev'),
   ('cat'), ('prod'), ('ent'), ('rv1'), ('rv2'), ('rv3'),
   ('cmd1'), ('cmd2'), ('liv1'), ('liv2'), ('pai1'), ('tour1'), ('rel1'),
-  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4'), ('cmd5'), ('rel2'), ('rv4'), ('cmd6');
+  ('vis1'), ('vis2'), ('vis3'), ('prod2'), ('ent2'), ('mvt1'), ('cmd3'), ('cmd4'), ('cmd5'), ('rel2'), ('rv4'), ('cmd6'), ('com1'), ('qua1');
 create table test.resultats (n serial primary key, ok boolean, libelle text, obtenu text, attendu text);
 
 create function test.v(p_libelle text, p_qui text, p_sql text, p_attendu text) returns void
@@ -78,7 +78,7 @@ select test.v('Zones : 8 régions + 63 départements + 5 arrondissements', 'admi
   $$select count(*) filter (where niveau = 'region') || '/' || count(*) filter (where niveau = 'departement') || '/' || count(*) filter (where niveau = 'commune') from public.zones$$, '8/63/5');
 select test.v('Chaque zone rattachée à sa région', 'c1', $$select count(*) from public.zones_regions$$, '76');
 select test.v('Commercial : lit les listes de référence', 'c1',
-  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/16');
+  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/17');
 select test.v('Commercial : n''ajoute pas de zone', 'c1',
   $$insert into public.zones (niveau, nom) values ('region', 'X')$$, 'ERREUR 42501');
 select test.v('Superviseur : ne change pas les paramètres', 'sup',
@@ -978,6 +978,85 @@ select test.v('Commerciaux, zones, stock, terrain : lisibles', 'sup', $$
     jsonb_typeof(public.rapport_terrain(public.aujourdhui() - 30, public.aujourdhui()))$$, 'array/array/array/array');
 select test.v('Prévision : les trois mois à venir', 'sup',
   $$select jsonb_array_length(public.rapport_prevision() -> 'mois')$$, '3');
+
+-- ---------------------------------------------------------- module 11 : administration
+select test.v('Zones : on n''ajoute pas de région', 'admin',
+  $$insert into public.zones (niveau, nom) values ('region', 'Test Région')$$, 'ERREUR 23514');
+select test.v('… une commune dans un département', 'sup', $$
+  with x as (insert into public.zones (id, parent_id, niveau, nom)
+    values (:com1, (select id from public.zones where nom = 'Dosso' and niveau = 'departement'), 'commune', '  Test   Commune ') returning nom)
+  select string_agg(nom, ',') from x$$, 'Test Commune');
+select test.v('… un quartier dans une commune', 'sup', $$
+  with x as (insert into public.zones (id, parent_id, niveau, nom) values (:qua1, :com1, 'quartier', 'Test Quartier') returning 1)
+  select count(*) from x$$, '1');
+select test.v('… pas de quartier directement dans un département', 'sup', $$
+  insert into public.zones (parent_id, niveau, nom)
+  values ((select id from public.zones where nom = 'Dosso' and niveau = 'departement'), 'quartier', 'Mauvais')$$, 'ERREUR 23514');
+select test.v('… une zone ne change pas de niveau', 'sup',
+  $$update public.zones set niveau = 'commune' where id = :qua1$$, 'ERREUR 23514');
+select test.v('… position hors du Niger : refusée', 'sup',
+  $$update public.zones set latitude = 48.85, longitude = 2.35 where id = :com1$$, 'ERREUR 23514');
+select test.v('… renommer et positionner', 'sup', $$
+  with x as (update public.zones set nom = 'Test Commune Nord', latitude = 13.05, longitude = 3.19 where id = :com1 returning 1)
+  select count(*) from x$$, '1');
+select test.v('Corbeille : réservée à l''administrateur', 'sup',
+  $$update public.zones set deleted_at = now() where id = :qua1$$, 'ERREUR 42501');
+select test.v('… pas une commune qui contient un quartier', 'admin',
+  $$update public.zones set deleted_at = now() where id = :com1$$, 'ERREUR 23514');
+select test.v('… ni une région', 'admin',
+  $$update public.zones set deleted_at = now() where nom = 'Dosso' and niveau = 'region'$$, 'ERREUR 23514');
+select test.v('… le quartier, puis la commune', 'admin', $$
+  with x as (update public.zones set deleted_at = now() where id = :qua1 returning 1) select count(*) from x$$, '1');
+select test.v('… (commune)', 'admin', $$
+  with x as (update public.zones set deleted_at = now() where id = :com1 returning 1) select count(*) from x$$, '1');
+select test.v('… les deux apparaissent dans la corbeille', 'admin',
+  $$select count(*) from public.corbeille where type = 'zone' and id in (:com1, :qua1)$$, '2');
+select test.v('… restaurer le quartier avant sa commune : refusé', 'admin',
+  $$select public.restaurer('zone', :qua1)$$, 'ERREUR 23514');
+select test.v('… restaurer la commune', 'admin', $$select public.restaurer('zone', :com1)::text || 'ok'$$, 'ok');
+select test.v('… (de retour dans l''arbre)', 'admin', $$select deleted_at is null from public.zones where id = :com1$$, 'true');
+select test.v('… suppression définitive : pas pour le superviseur', 'sup',
+  $$select public.supprimer_definitivement('zone', :qua1)$$, 'ERREUR 42501');
+select test.v('… le quartier vide est effacé', 'admin', $$select public.supprimer_definitivement('zone', :qua1)::text || 'ok'$$, 'ok');
+select test.v('… (plus dans la base)', 'admin', $$select count(*) from public.zones where id = :qua1$$, '0');
+select test.v('… la suppression est gardée dans le journal', 'admin',
+  $$select count(*) from public.journal_liste where table_nom = 'zones' and action = 'DELETE' and enregistrement_id = :qua1::text$$, '1');
+select test.v('… pas ce qui n''est pas à la corbeille', 'admin',
+  $$select public.supprimer_definitivement('zone', :com1)$$, 'ERREUR 23514');
+select test.v('… un revendeur qui a acheté reste dans la corbeille', 'admin', $$
+  with x as (update public.revendeurs set deleted_at = now() where id = :rv1 returning 1) select count(*) from x$$, '1');
+select test.v('… (effacement refusé)', 'admin',
+  $$select public.supprimer_definitivement('revendeur', :rv1)$$, 'ERREUR 23514');
+select test.v('… (on le restaure)', 'admin', $$select public.restaurer('revendeur', :rv1)::text || 'ok'$$, 'ok');
+select test.v('… (de retour dans les listes)', 'admin', $$select deleted_at is null from public.revendeurs where id = :rv1$$, 'true');
+select test.v('Modes de paiement : code mal formé refusé', 'admin',
+  $$insert into public.modes_paiement (code, libelle, type) values ('Wave Money!', 'Wave', 'mobile_money')$$, 'ERREUR 23514');
+select test.v('… nouveau mode ajouté', 'admin', $$
+  with x as (insert into public.modes_paiement (code, libelle, type, reference_obligatoire, ordre)
+    values ('zamani_cash', 'Zamani Cash', 'mobile_money', true, 9) returning 1) select count(*) from x$$, '1');
+select test.v('… le code ne change pas', 'admin',
+  $$update public.modes_paiement set code = 'zamani' where code = 'zamani_cash'$$, 'ERREUR 23514');
+select test.v('… on garde au moins un mode actif', 'admin',
+  $$update public.modes_paiement set actif = false$$, 'ERREUR 23514');
+select test.v('… le superviseur ne les change pas', 'sup', $$
+  with x as (update public.modes_paiement set actif = false where code = 'zamani_cash' returning 1) select count(*) from x$$, '0');
+select test.v('Réglages : valeur hors limites refusée', 'admin',
+  $$update public.parametres set valeur = '3' where cle = 'revendeur_inactif_jours'$$, 'ERREUR 23514');
+select test.v('… un nombre, pas un texte', 'admin',
+  $$update public.parametres set valeur = '"trente"' where cle = 'gps_intervalle_minutes'$$, 'ERREUR 23514');
+select test.v('… logo : une image seulement', 'admin',
+  $$update public.parametres set valeur = '"https://exemple.com/logo.png"' where cle = 'entreprise_logo'$$, 'ERREUR 23514');
+select test.v('… logo en image intégrée accepté', 'admin', $$
+  with x as (update public.parametres set valeur = to_jsonb('data:image/png;base64,iVBORw0KGgo='::text) where cle = 'entreprise_logo' returning 1)
+  select count(*) from x$$, '1');
+select test.v('… nom de l''entreprise obligatoire', 'admin',
+  $$update public.parametres set valeur = '"  "' where cle = 'entreprise_nom'$$, 'ERREUR 23514');
+select test.v('Journal : lu par l''administrateur', 'admin',
+  $$select count(*) > 0 from public.journal_liste$$, 'true');
+select test.v('… pas par le superviseur', 'sup',
+  $$select count(*) from public.journal_liste$$, '0');
+select test.v('… personne ne l''écrit à la main', 'admin',
+  $$insert into public.journal_activite (action, table_nom) values ('INSERT', 'zones')$$, 'ERREUR 42501');
 
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',

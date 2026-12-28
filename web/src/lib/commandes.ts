@@ -133,6 +133,8 @@ export interface Entreprise {
   adresse: string;
   telephone: string;
   identifiant: string;
+  /** Image intégrée (data:image/…) ou vide : le petit éléphant de Makisha. */
+  logo: string;
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -237,7 +239,7 @@ export async function chargerEntreprise(): Promise<Entreprise> {
   const { data, error } = await supabase
     .from("parametres")
     .select("cle, valeur")
-    .in("cle", ["entreprise_nom", "entreprise_adresse", "entreprise_telephone", "entreprise_identifiant"]);
+    .in("cle", ["entreprise_nom", "entreprise_adresse", "entreprise_telephone", "entreprise_identifiant", "entreprise_logo"]);
   if (error) throw error;
   const valeur = (cle: string) => {
     const v = (data as { cle: string; valeur: unknown }[]).find((p) => p.cle === cle)?.valeur;
@@ -248,6 +250,7 @@ export async function chargerEntreprise(): Promise<Entreprise> {
     adresse: valeur("entreprise_adresse"),
     telephone: valeur("entreprise_telephone"),
     identifiant: valeur("entreprise_identifiant"),
+    logo: valeur("entreprise_logo"),
   };
 }
 

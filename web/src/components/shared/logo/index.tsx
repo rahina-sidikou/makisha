@@ -37,6 +37,15 @@ export function LogoIcon({ className }: { className?: string }) {
   );
 }
 
+/** Logo des documents : celui de l'entreprise s'il a été donné (réglages), sinon l'éléphant. */
+export function LogoEntreprise({ logo, nom, className }: { logo: string; nom: string; className?: string }) {
+  return logo ? (
+    <img src={logo} alt={nom} className={cn("size-12 shrink-0 object-contain", className)} />
+  ) : (
+    <LogoIcon className={className} />
+  );
+}
+
 export default function Logo({ iconOnly, inverted, className }: LogoProps) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
