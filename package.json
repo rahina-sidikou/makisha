@@ -8,7 +8,9 @@
     "base:etat": "supabase status",
     "base:reinitialiser": "supabase db reset",
     "base:tester": "bash supabase/tests/lancer.sh",
-    "web": "npm --prefix web run dev"
+    "web": "npm --prefix web run dev",
+    "mobile": "npm --prefix mobile start",
+    "mobile:web": "npm --prefix mobile run web"
   },
   "devDependencies": {
     "supabase": "^3.7.0"

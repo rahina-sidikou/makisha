@@ -24,14 +24,14 @@ mobile hors ligne pour les commerciaux.
 - **Base de données** : Supabase (PostgreSQL, authentification) — règles d'accès ligne
   par ligne (RLS), déclencheurs et vues SQL ; 200 contrôles automatiques des règles
   métier (`npm run base:tester`).
-- **Application mobile** (à venir) : React Native + Expo, fonctionnement hors ligne.
+- **Application mobile** (en cours) : React Native + Expo, fonctionnement hors ligne.
 - **Hébergement prévu** : Supabase auto-hébergé sur un serveur Contabo.
 
 ## Organisation du dépôt
 
 - `supabase/` — la base de données : tables, règles de sécurité, données de départ, tests.
 - `web/` — le tableau de bord (administrateur et superviseur).
-- `mobile/` — l'application des commerciaux (à venir).
+- `mobile/` — l’application des commerciaux (Expo, Expo Router, base locale SQLite).
 
 ## Lancer le projet sur son ordinateur
 
@@ -63,6 +63,25 @@ dans `supabase/seed.sql`. Ils n'existent que sur la base locale.
 Les e-mails envoyés en local (« mot de passe oublié ») ne partent pas vraiment :
 ils se lisent sur http://127.0.0.1:54324.
 
+### Application mobile des commerciaux (`mobile/`)
+
+Application Android (React Native avec Expo), qui fonctionne sans réseau : tout est
+d'abord enregistré dans le téléphone, puis envoyé au siège dès que le réseau revient.
+
+1. Copier l'adresse et la clé publique de la base dans `mobile/.env.local`
+   (`EXPO_PUBLIC_SUPABASE_URL` = adresse de l'ordinateur sur le Wi-Fi, port 54321 ;
+   `EXPO_PUBLIC_SUPABASE_KEY` = la même clé publique que `web/.env.local`).
+2. Sur un téléphone Android branché au même Wi-Fi, installer **Expo Go**, puis :
+
+   ```bash
+   npm run mobile
+   ```
+
+   et scanner le QR code affiché. Pour un essai dans le navigateur : `npm run mobile:web`.
+
+Les commerciaux se connectent avec leur numéro de téléphone (comptes de test dans
+`supabase/seed.sql`).
+
 ## Commandes utiles
 
 | Commande | Effet |
@@ -72,6 +91,7 @@ ils se lisent sur http://127.0.0.1:54324.
 | `npm run base:reinitialiser` | la vide et la recrée (migrations + comptes de test) |
 | `npm run base:tester` | vérifie les règles de sécurité de la base |
 | `npm run web` | démarre le tableau de bord |
+| `npm run mobile` | démarre l'application mobile (Expo Go sur le téléphone) |
 
 ## Avancement
 
@@ -89,4 +109,7 @@ ils se lisent sur http://127.0.0.1:54324.
 | 10 | Vue d'ensemble, alertes, rapports | validé |
 | 11 | Administration : zones, modes de paiement, réglages, journal, corbeille | validé |
 
-L'application mobile est construite ensuite, sur la même base.
+| 12 | Application mobile — 12.1 socle (connexion, envoi sans réseau) | validé ; suite en cours |
+
+L'application mobile avance par étapes : socle, journée et visites, revendeurs,
+commande, encaissement et stock, documents et alertes.

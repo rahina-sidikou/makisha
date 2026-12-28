@@ -1,0 +1,96 @@
+{
+  "app": {
+    "nom": "Makisha"
+  },
+  "connexion": {
+    "titre": "Connexion",
+    "intro": "Entrez votre numéro de téléphone et le mot de passe donné par le siège.",
+    "telephone": "Numéro de téléphone",
+    "telephoneExemple": "90 00 00 01",
+    "motDePasse": "Mot de passe",
+    "bouton": "Se connecter",
+    "reseau": "Le réseau n’est nécessaire que pour la première connexion.",
+    "echecs": {
+      "identifiants": "Numéro ou mot de passe incorrect.",
+      "reseau": "Pas de réseau. La première connexion a besoin d’internet.",
+      "pasCommercial": "Cette application est réservée aux commerciaux. Le siège utilise le tableau de bord.",
+      "desactive": "Ce compte est désactivé. Contactez votre superviseur.",
+      "inconnu": "La connexion n’a pas pu se faire. Réessayez."
+    }
+  },
+  "motDePasse": {
+    "titre": "Choisissez votre mot de passe",
+    "intro": "Le mot de passe donné par le siège est provisoire. Choisissez le vôtre : 8 caractères au moins.",
+    "nouveau": "Nouveau mot de passe",
+    "confirmation": "Le même, encore une fois",
+    "bouton": "Enregistrer",
+    "trop_court": "8 caractères au moins.",
+    "differents": "Les deux mots de passe ne sont pas les mêmes.",
+    "reseau": "Il faut du réseau pour changer le mot de passe.",
+    "echec": "Le mot de passe n’a pas pu être changé. Réessayez.",
+    "fait": "Mot de passe changé."
+  },
+  "onglets": {
+    "journee": "Ma journée",
+    "synchro": "Envoi",
+    "profil": "Profil"
+  },
+  "journee": {
+    "bonjour": "Bonjour {nom}",
+    "aujourdhui": "Aujourd’hui",
+    "bientot": "Le démarrage de la journée, les visites et les ventes arrivent à l’étape suivante.",
+    "enAttente": "{nombre, plural, =0 {Tout est envoyé.} one {# élément attend d’être envoyé.} other {# éléments attendent d’être envoyés.}}",
+    "voirEnvoi": "Voir l’envoi"
+  },
+  "synchro": {
+    "titre": "Envoi au siège",
+    "enLigne": "Réseau : connecté",
+    "horsLigne": "Réseau : pas de connexion",
+    "enAttente": "En attente",
+    "envoyes": "Envoyés aujourd’hui",
+    "erreurs": "Erreurs",
+    "derniere": "Dernière synchronisation : {quand}",
+    "jamais": "Jamais synchronisé",
+    "bouton": "Synchroniser",
+    "enCours": "Envoi en cours…",
+    "auto": "L’envoi se fait tout seul dès que le réseau revient. Rien n’est perdu, même sans réseau.",
+    "liste": "Derniers éléments",
+    "aucun": "Rien pour l’instant.",
+    "statuts": {
+      "en_attente": "En attente",
+      "envoye": "Envoyé",
+      "erreur": "Erreur"
+    },
+    "types": {
+      "profil.langue": "Choix de la langue"
+    },
+    "reessayer": "Réessayer",
+    "erreurAide": "Une erreur reste visible jusqu’à ce qu’elle soit réglée. Si elle revient, appelez votre superviseur."
+  },
+  "profil": {
+    "titre": "Mon profil",
+    "code": "Code",
+    "telephone": "Téléphone",
+    "zone": "Zone",
+    "langue": "Langue de l’application",
+    "traduction": "Les textes pas encore traduits s’affichent en français.",
+    "langues": {
+      "fr": "Français",
+      "ha": "Haoussa",
+      "dje": "Zarma"
+    },
+    "motDePasse": "Changer mon mot de passe",
+    "version": "Version {version}",
+    "deconnexion": "Se déconnecter",
+    "deconnexionBloquee": "{nombre, plural, one {# élément n’est pas encore envoyé.} other {# éléments ne sont pas encore envoyés.}} Synchronisez avant de vous déconnecter, sinon ils seraient perdus.",
+    "confirmerTitre": "Se déconnecter ?",
+    "confirmerTexte": "Il faudra du réseau pour vous reconnecter.",
+    "annuler": "Annuler",
+    "oui": "Se déconnecter"
+  },
+  "verrou": {
+    "titre": "Compte désactivé",
+    "texte": "Ce compte a été désactivé par le siège. L’application est verrouillée.",
+    "bouton": "Retour à la connexion"
+  }
+}
