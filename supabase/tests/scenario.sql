@@ -1058,6 +1058,15 @@ select test.v('… pas par le superviseur', 'sup',
 select test.v('… personne ne l''écrit à la main', 'admin',
   $$insert into public.journal_activite (action, table_nom) values ('INSERT', 'zones')$$, 'ERREUR 42501');
 
+-- --------------------------------------------- module 12.2 : photos de visite
+select test.v('Photo de visite : le commercial accède aux siennes seulement', 'c1', $$
+  select public.preuve_accessible('visites/' || :vis1 || '/boutique.jpg')
+    || '/' || public.preuve_accessible('visites/00000000-0000-0000-0000-000000000000/boutique.jpg')$$, 'true/false');
+select test.v('… pas à celles d''un collègue', 'c2',
+  $$select public.preuve_accessible('visites/' || :vis1 || '/boutique.jpg')$$, 'false');
+select test.v('… le siège les voit toutes', 'sup',
+  $$select public.preuve_accessible('visites/' || :vis1 || '/boutique.jpg')$$, 'true');
+
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',
   $$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$$, '0');

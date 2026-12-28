@@ -32,15 +32,41 @@
   },
   "onglets": {
     "journee": "Ma journée",
+    "tournee": "Tournée",
     "synchro": "Envoi",
     "profil": "Profil"
   },
   "journee": {
     "bonjour": "Bonjour {nom}",
-    "aujourdhui": "Aujourd’hui",
-    "bientot": "Le démarrage de la journée, les visites et les ventes arrivent à l’étape suivante.",
+    "pasCommencee": "Votre journée n’a pas commencé. Votre position est prise au démarrage, puis seulement aux moments clés.",
+    "demarrer": "Démarrer ma journée",
+    "commencee": "Journée commencée à {heure}",
+    "terminee": "Journée terminée à {heure}",
     "enAttente": "{nombre, plural, =0 {Tout est envoyé.} one {# élément attend d’être envoyé.} other {# éléments attendent d’être envoyés.}}",
-    "voirEnvoi": "Voir l’envoi"
+    "voirEnvoi": "Voir l’envoi",
+    "resume": "Aujourd’hui",
+    "arrets": "Arrêts de la tournée",
+    "arretsValeur": "{faits} sur {total}",
+    "visites": "Visites",
+    "confirmees": "dont {nombre} confirmées",
+    "sansTournee": "Pas de tournée prévue aujourd’hui.",
+    "enCours": "Visite en cours chez {nom}",
+    "reprendre": "Reprendre la visite",
+    "voirTournee": "Voir ma tournée",
+    "terminer": "Terminer ma journée",
+    "terminerTitre": "Terminer la journée ?",
+    "terminerTexte": "Votre position est prise une dernière fois ; plus rien n’est suivi ensuite.",
+    "visiteOuverte": "Terminez d’abord la visite en cours.",
+    "annuler": "Annuler",
+    "oui": "Terminer",
+    "bilan": "Bilan de la journée",
+    "heures": "Heures de travail",
+    "heuresValeur": "{debut} – {fin}",
+    "nonConfirmees": "Passages non confirmés",
+    "sansResultat": "Visites sans résultat",
+    "sautes": "Arrêts sautés",
+    "ventesBientot": "Les ventes et encaissements de la journée s’ajouteront avec les étapes suivantes.",
+    "gpsRefuse": "Le GPS n’a pas pu être utilisé : la journée est enregistrée sans position. Autorisez la localisation dans les réglages du téléphone."
   },
   "synchro": {
     "titre": "Envoi au siège",
@@ -62,7 +88,15 @@
       "erreur": "Erreur"
     },
     "types": {
-      "profil.langue": "Choix de la langue"
+      "profil.langue": "Choix de la langue",
+      "journee.debut": "Début de journée",
+      "journee.fin": "Fin de journée",
+      "position": "Position GPS",
+      "visite.arrivee": "Arrivée chez un revendeur",
+      "visite.fin": "Fin de visite",
+      "photo": "Photo",
+      "arret.fait": "Arrêt fait",
+      "arret.saute": "Arrêt sauté"
     },
     "reessayer": "Réessayer",
     "erreurAide": "Une erreur reste visible jusqu’à ce qu’elle soit réglée. Si elle revient, appelez votre superviseur."
@@ -92,5 +126,79 @@
     "titre": "Compte désactivé",
     "texte": "Ce compte a été désactivé par le siège. L’application est verrouillée.",
     "bouton": "Retour à la connexion"
+  },
+  "tournee": {
+    "titre": "Ma tournée",
+    "aucune": "Pas de tournée prévue aujourd’hui. Vous pouvez quand même visiter un revendeur de votre portefeuille.",
+    "progression": "{faits} arrêts faits sur {total}",
+    "statuts": {
+      "prevu": "À faire",
+      "fait": "Fait",
+      "saute": "Sauté"
+    },
+    "objets": {
+      "prospection": "Prospection",
+      "commande": "Prise de commande",
+      "livraison": "Livraison",
+      "recouvrement": "Recouvrement",
+      "suivi": "Suivi"
+    },
+    "ouvrir": "Ouvrir la visite",
+    "sauter": "Sauter",
+    "sauteMotif": "Sauté : {motif}",
+    "autre": "Visiter un autre revendeur",
+    "demarrerAvant": "Démarrez votre journée pour commencer les visites.",
+    "sauterTitre": "Pourquoi cet arrêt est-il sauté ?",
+    "note": "Note (facultatif)",
+    "confirmerSaut": "Sauter cet arrêt",
+    "annuler": "Annuler",
+    "journeeTerminee": "Votre journée est terminée : les visites reprendront demain."
+  },
+  "choisir": {
+    "titre": "Choisir un revendeur",
+    "recherche": "Nom, code ou téléphone",
+    "aucun": "Aucun revendeur trouvé.",
+    "retour": "Retour"
+  },
+  "visite": {
+    "retour": "Retour",
+    "arriver": "Je suis arrivé",
+    "arriverAide": "Appuyez quand vous êtes devant la boutique : votre position est comparée à celle du point de vente.",
+    "sansPosition": "Ce point de vente n’a pas encore de position.",
+    "confirme": "Passage confirmé ({distance} m)",
+    "confirmeSansDistance": "Passage confirmé",
+    "raisons": {
+      "trop_loin": "Vous êtes à {distance} m du point de vente : passage non confirmé.",
+      "sans_gps": "Position GPS indisponible : passage non confirmé.",
+      "fausse_position": "Fausse position détectée sur le téléphone : passage non confirmé.",
+      "pdv_sans_position": "Le point de vente n’a pas de position : le siège le placera sur la carte."
+    },
+    "preuve": "Prenez une photo de la boutique et dites pourquoi.",
+    "photo": "Prendre la photo de la boutique",
+    "photoPrise": "Photo prise ✔",
+    "refaire": "Reprendre la photo",
+    "justification": "Pourquoi êtes-vous loin ou sans GPS ?",
+    "faire": "Pendant la visite",
+    "commande": "Commande",
+    "encaissement": "Encaissement",
+    "releve": "Relevé de stock",
+    "bientot": "Arrive avec l’étape suivante.",
+    "note": "Note (facultatif)",
+    "resultat": "Rien n’a été fait ? Choisissez pourquoi :",
+    "motifs": {
+      "boutique_fermee": "Boutique fermée",
+      "gerant_absent": "Gérant absent",
+      "stock_suffisant": "Stock encore suffisant",
+      "pas_argent": "Pas d’argent",
+      "refus": "Refus",
+      "autre": "Autre"
+    },
+    "terminer": "Fin de visite",
+    "manquePhoto": "Il faut la photo de la boutique et le motif.",
+    "manqueMotif": "Choisissez ce qui s’est passé.",
+    "photoRefusee": "L’appareil photo n’a pas pu s’ouvrir. Autorisez-le dans les réglages du téléphone.",
+    "autreVisite": "Une visite est déjà en cours chez {nom}.",
+    "appeler": "Appeler",
+    "whatsapp": "WhatsApp"
   }
 }

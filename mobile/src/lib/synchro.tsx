@@ -7,9 +7,10 @@ import {
   lireCache,
   marquerEnvoye,
   marquerErreur,
-  type Envoi,
 } from "@/lib/base-locale";
-import { estErreurReseau, supabase } from "@/lib/supabase";
+import { ENVOYEURS } from "@/lib/envoyeurs";
+import { estErreurReseau } from "@/lib/supabase";
+import { telechargerTerrain } from "@/lib/terrain";
 import NetInfo from "@react-native-community/netinfo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
@@ -20,14 +21,6 @@ import { AppState } from "react-native";
  * refus du siège reste affiché avec son explication ; sans réseau, l'envoi
  * attend. Un envoi déjà reçu par le siège (doublon) compte comme envoyé.
  */
-
-type Envoyeur = (donnees: never, envoi: Envoi) => Promise<{ error: { code?: string; message: string } | null }>;
-
-/** Un envoyeur par type d'enregistrement ; les étapes suivantes en ajoutent. */
-const ENVOYEURS: Record<string, Envoyeur> = {
-  "profil.langue": async (donnees: { id: string; langue: string }) =>
-    supabase.from("profiles").update({ langue: donnees.langue }).eq("id", donnees.id),
-};
 
 const CLE_DERNIERE = "derniere_synchro";
 const INTERVALLE_MS = 5 * 60_000;
@@ -46,7 +39,8 @@ interface ContexteSynchro {
 const Contexte = createContext<ContexteSynchro | null>(null);
 
 export function SynchroProvider({ children }: { children: ReactNode }) {
-  const { etat, rafraichirProfil } = useAuth();
+  const { etat, profil, rafraichirProfil } = useAuth();
+  const agentId = profil?.id ?? null;
   const [enLigne, setEnLigne] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [compteurs, setCompteurs] = useState({ enAttente: 0, envoyes: 0, erreurs: 0 });
@@ -93,6 +87,9 @@ export function SynchroProvider({ children }: { children: ReactNode }) {
         }
       }
       await rafraichirProfil();
+      // Puis ce que le siège a préparé : portefeuille, tournée, journée, visites.
+      // (Sans réseau en cours de route, on garde ce qu'on a.)
+      if (agentId) await telechargerTerrain(agentId).catch(() => undefined);
       const maintenant = new Date().toISOString();
       await ecrireCache(CLE_DERNIERE, maintenant);
       setDerniere(maintenant);
@@ -101,7 +98,7 @@ export function SynchroProvider({ children }: { children: ReactNode }) {
       setEnCours(false);
       await relire();
     }
-  }, [etat, rafraichirProfil, relire]);
+  }, [etat, agentId, rafraichirProfil, relire]);
 
   // Le réseau revient : on envoie.
   useEffect(

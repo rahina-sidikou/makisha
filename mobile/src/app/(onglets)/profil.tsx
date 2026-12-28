@@ -7,7 +7,8 @@ import { couleurs, tailles } from "@/ui/theme";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 /** Profil (cahier, 5.2) : langue, mot de passe, version, déconnexion. */
 export default function Profil() {
@@ -15,6 +16,7 @@ export default function Profil() {
   const { profil, appliquerLangue, seDeconnecter } = useAuth();
   const { compteurs, signaler } = useSynchro();
   const aEnvoyer = compteurs.enAttente + compteurs.erreurs;
+  const [confirmer, setConfirmer] = useState(false);
 
   // La langue change tout de suite ; le siège l'apprend au prochain envoi.
   const choisirLangue = async (langue: Langue) => {
@@ -25,11 +27,6 @@ export default function Profil() {
     signaler();
   };
 
-  const deconnecter = () =>
-    Alert.alert(t("profil.confirmerTitre"), t("profil.confirmerTexte"), [
-      { text: t("profil.annuler"), style: "cancel" },
-      { text: t("profil.oui"), style: "destructive", onPress: () => void seDeconnecter() },
-    ]);
 
   return (
     <Ecran>
@@ -63,7 +60,18 @@ export default function Profil() {
 
       <Bouton titre={t("profil.motDePasse")} variante="secondaire" onPress={() => router.push("/mot-de-passe")} />
       {aEnvoyer > 0 && <Message ton="attention">{t("profil.deconnexionBloquee", { nombre: aEnvoyer })}</Message>}
-      <Bouton titre={t("profil.deconnexion")} variante="danger" onPress={deconnecter} desactive={aEnvoyer > 0} />
+      {confirmer ? (
+        <Carte>
+          <Texte>{t("profil.confirmerTitre")}</Texte>
+          <Texte doux petit>
+            {t("profil.confirmerTexte")}
+          </Texte>
+          <Bouton titre={t("profil.oui")} variante="danger" onPress={() => void seDeconnecter()} />
+          <Bouton titre={t("profil.annuler")} variante="secondaire" onPress={() => setConfirmer(false)} />
+        </Carte>
+      ) : (
+        <Bouton titre={t("profil.deconnexion")} variante="danger" onPress={() => setConfirmer(true)} desactive={aEnvoyer > 0} />
+      )}
       <Texte doux petit>
         {t("profil.version", { version: Constants.expoConfig?.version ?? "" })}
       </Texte>

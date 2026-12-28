@@ -24,6 +24,8 @@ function Navigation() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={etat === "connecte" && !provisoire}>
         <Stack.Screen name="(onglets)" />
+        <Stack.Screen name="visite" />
+        <Stack.Screen name="choisir-revendeur" />
       </Stack.Protected>
       <Stack.Protected guard={etat === "connecte"}>
         <Stack.Screen name="mot-de-passe" />

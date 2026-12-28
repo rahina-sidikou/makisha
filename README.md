@@ -109,7 +109,7 @@ Les commerciaux se connectent avec leur numéro de téléphone (comptes de test 
 | 10 | Vue d'ensemble, alertes, rapports | validé |
 | 11 | Administration : zones, modes de paiement, réglages, journal, corbeille | validé |
 
-| 12 | Application mobile — 12.1 socle (connexion, envoi sans réseau) | validé ; suite en cours |
+| 12 | Application mobile — 12.1 socle, 12.2 journée, tournée, visites | validés ; suite en cours |
 
 L'application mobile avance par étapes : socle, journée et visites, revendeurs,
 commande, encaissement et stock, documents et alertes.

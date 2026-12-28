@@ -102,6 +102,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, [garder]);
 
+  // Session fermée par le serveur (mot de passe changé, compte retiré) : retour à la connexion.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((evenement) => {
+      if (evenement === "SIGNED_OUT") {
+        definirUtilisateur(null);
+        setProfil(null);
+        setEtat("deconnecte");
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
   const rafraichirProfil = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return;

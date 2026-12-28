@@ -101,6 +101,33 @@ export function Message({ ton, children }: { ton: Ton; children: ReactNode }) {
   );
 }
 
+/** Une liste de gros choix, un seul sélectionné (motifs, objets…). */
+export function Choix<T extends string>({
+  options,
+  valeur,
+  onChange,
+}: {
+  options: { valeur: T; libelle: string }[];
+  valeur: T | null;
+  onChange: (valeur: T) => void;
+}) {
+  return (
+    <View style={styles.choix}>
+      {options.map((o) => (
+        <Pressable
+          key={o.valeur}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: valeur === o.valeur }}
+          onPress={() => onChange(o.valeur)}
+          style={[styles.option, valeur === o.valeur && styles.optionChoisie]}
+        >
+          <Text style={[styles.texte, valeur === o.valeur && styles.optionTexteChoisi]}>{o.libelle}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Une ligne « libellé ……… valeur ». */
 export function Ligne({ libelle, valeur }: { libelle: string; valeur: ReactNode }) {
   return (
@@ -154,5 +181,17 @@ const styles = StyleSheet.create({
   },
   message: { borderRadius: tailles.arrondi, padding: 14 },
   ligne: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  choix: { gap: 8 },
+  option: {
+    minHeight: 52,
+    borderRadius: tailles.arrondi,
+    borderWidth: 1.5,
+    borderColor: couleurs.bordure,
+    backgroundColor: couleurs.carte,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+  },
+  optionChoisie: { borderColor: couleurs.marque, backgroundColor: couleurs.marqueClair },
+  optionTexteChoisi: { color: couleurs.marque, fontWeight: "700" },
   valeur: { fontWeight: "600", flexShrink: 1, textAlign: "right" },
 });
