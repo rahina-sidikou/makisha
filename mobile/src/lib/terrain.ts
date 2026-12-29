@@ -17,6 +17,9 @@ export const MOTIFS: readonly MotifSansResultat[] = ["boutique_fermee", "gerant_
 export type Objet = "prospection" | "commande" | "livraison" | "recouvrement" | "suivi";
 export type Evenement = "debut_journee" | "arrivee_pdv" | "vente" | "livraison" | "paiement" | "intervalle" | "fin_journee";
 
+export const TYPES_PDV = ["boutique", "kiosque", "etal_marche", "demi_grossiste", "grossiste", "cooperative", "autre"] as const;
+export type TypePdv = (typeof TYPES_PDV)[number];
+
 export interface Revendeur {
   id: string;
   code: string | null;
@@ -26,7 +29,49 @@ export interface Revendeur {
   adresse: string | null;
   latitude: number | null;
   longitude: number | null;
+  zone_id: string | null;
   zone_nom: string | null;
+  type_pdv: TypePdv;
+  niveau: "nouveau" | "actif" | "premium";
+  statut: "actif" | "inactif" | "suspendu";
+  plafond_credit: number;
+  encours: number;
+  en_retard: number;
+  jours_retard: number;
+  credit_disponible: number;
+  derniere_commande_le: string | null;
+  derniere_visite_le: string | null;
+  cree_par: string | null;
+  created_at: string;
+  /** Créé sur le téléphone, pas encore arrivé au siège. */
+  local?: boolean;
+}
+
+export interface CommandeHistorique {
+  id: string;
+  numero: string;
+  revendeur_id: string;
+  date_commande: string;
+  statut: string;
+  montant_total: number;
+  reste_du: number;
+  en_retard: boolean;
+}
+
+export interface VisiteHistorique {
+  id: string;
+  revendeur_id: string;
+  arrivee_le: string;
+  depart_le: string | null;
+  passage_confirme: boolean;
+  motif_sans_resultat: MotifSansResultat | null;
+}
+
+export interface Zone {
+  id: string;
+  nom: string;
+  niveau: "region" | "departement" | "commune" | "quartier";
+  parent_id: string | null;
 }
 
 export interface Arret {
@@ -83,7 +128,7 @@ export interface Position {
   fictive: boolean;
 }
 
-const CLES = {
+export const CLES = {
   journee: "terrain.journee",
   tournee: "terrain.tournee",
   portefeuille: "terrain.portefeuille",
@@ -91,6 +136,9 @@ const CLES = {
   enCours: "terrain.visite_en_cours",
   reglages: "terrain.reglages",
   arretsLocaux: "terrain.arrets_locaux",
+  revendeursLocaux: "terrain.revendeurs_locaux",
+  historique: "terrain.historique",
+  zones: "terrain.zones",
 } as const;
 
 /** Le jour à Niamey (UTC+1) d'un instant, au format AAAA-MM-JJ. */
@@ -110,6 +158,13 @@ export const lireTournee = async () => {
   return t && t.jour === aujourdhui() ? t : null;
 };
 export const lirePortefeuille = async () => (await lireCache<Revendeur[]>(CLES.portefeuille)) ?? [];
+export const lireHistorique = async () =>
+  (await lireCache<{ commandes: CommandeHistorique[]; visites: VisiteHistorique[] }>(CLES.historique)) ?? { commandes: [], visites: [] };
+export const lireZones = async () => (await lireCache<Zone[]>(CLES.zones)) ?? [];
+
+/** Nouveau revendeur de ce commercial, enregistré aujourd'hui : la visite a déjà un résultat. */
+export const estNouveauDuJour = (r: Pick<Revendeur, "cree_par" | "created_at">, agentId: string) =>
+  r.cree_par === agentId && jourNiamey(r.created_at) === aujourdhui();
 export const lireVisitesDuJour = async () =>
   ((await lireCache<Visite[]>(CLES.visites)) ?? []).filter((v) => jourNiamey(v.arrivee_le) === aujourdhui());
 export const lireVisiteEnCours = () => lireCache<Visite>(CLES.enCours);
@@ -122,10 +177,14 @@ export const lireReglages = async () => (await lireCache<{ intervalleMinutes: nu
 /** Portefeuille, tournée du jour, journée et visites du jour, réglages. */
 export async function telechargerTerrain(agentId: string) {
   const jour = aujourdhui();
-  const [revendeurs, tournees, journees, visites, parametres] = await Promise.all([
+  // L'historique des trois derniers mois reste dans le téléphone (cahier, 3.12).
+  const depuis = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const [revendeurs, tournees, journees, visites, parametres, commandes, passages, zones] = await Promise.all([
     supabase
-      .from("revendeurs")
-      .select("id, code, nom, nom_gerant, telephone, adresse, latitude, longitude, zones(nom)")
+      .from("revendeurs_synthese")
+      .select(
+        "id, code, nom, nom_gerant, telephone, adresse, latitude, longitude, zone_id, zone_nom, type_pdv, niveau, statut, plafond_credit, encours, en_retard, jours_retard, credit_disponible, derniere_commande_le, derniere_visite_le, cree_par, created_at",
+      )
       .eq("commercial_id", agentId)
       .is("deleted_at", null)
       .order("nom"),
@@ -138,17 +197,37 @@ export async function telechargerTerrain(agentId: string) {
       .gte("arrivee_le", `${jour}T00:00:00+01:00`)
       .is("deleted_at", null),
     supabase.from("parametres").select("cle, valeur").in("cle", ["gps_intervalle_minutes", "visite_distance_max_m"]),
+    supabase
+      .from("commandes_liste")
+      .select("id, numero, revendeur_id, date_commande, statut, montant_total, reste_du, en_retard")
+      .gte("date_commande", depuis)
+      .order("date_commande", { ascending: false })
+      .limit(500),
+    supabase
+      .from("visites")
+      .select("id, revendeur_id, arrivee_le, depart_le, passage_confirme, motif_sans_resultat")
+      .gte("arrivee_le", `${depuis}T00:00:00+01:00`)
+      .is("deleted_at", null)
+      .order("arrivee_le", { ascending: false })
+      .limit(500),
+    supabase.from("zones").select("id, nom, niveau, parent_id").is("deleted_at", null).order("nom"),
   ]);
-  for (const r of [revendeurs, tournees, journees, visites, parametres]) if (r.error) throw r.error;
+  for (const r of [revendeurs, tournees, journees, visites, parametres, commandes, passages, zones]) if (r.error) throw r.error;
 
-  type LigneRevendeur = Omit<Revendeur, "zone_nom"> & { zones: { nom: string } | null };
-  await ecrireCache(
-    CLES.portefeuille,
-    (revendeurs.data as unknown as LigneRevendeur[]).map(({ zones, ...r }) => ({ ...r, zone_nom: zones?.nom ?? null })),
-  );
+  // Les revendeurs créés sur le téléphone restent visibles jusqu'à leur arrivée au siège.
+  const recus = (revendeurs.data as Revendeur[]).map((r) => ({ ...r, plafond_credit: Number(r.plafond_credit), encours: Number(r.encours), en_retard: Number(r.en_retard), credit_disponible: Number(r.credit_disponible) }));
+  const arrives = new Set(recus.map((r) => r.id));
+  const locaux = ((await lireCache<Revendeur[]>(CLES.revendeursLocaux)) ?? []).filter((r) => !arrives.has(r.id));
+  await ecrireCache(CLES.revendeursLocaux, locaux);
+  await ecrireCache(CLES.portefeuille, [...recus, ...locaux].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
+  await ecrireCache(CLES.historique, {
+    commandes: (commandes.data as CommandeHistorique[]).map((c) => ({ ...c, montant_total: Number(c.montant_total), reste_du: Number(c.reste_du) })),
+    visites: passages.data as VisiteHistorique[],
+  });
+  await ecrireCache(CLES.zones, zones.data as Zone[]);
 
   // Les arrêts marqués sur le téléphone et pas encore envoyés gardent leur état.
-  const locaux = (await lireCache<Record<string, Partial<Arret>>>(CLES.arretsLocaux)) ?? {};
+  const arretsLocaux = (await lireCache<Record<string, Partial<Arret>>>(CLES.arretsLocaux)) ?? {};
   const t = (tournees.data as { id: string; nom: string | null; jour: string }[])[0];
   if (t) {
     const { data, error } = await supabase
@@ -157,7 +236,7 @@ export async function telechargerTerrain(agentId: string) {
       .eq("tournee_id", t.id)
       .order("ordre");
     if (error) throw error;
-    await ecrireCache(CLES.tournee, { ...t, arrets: (data as Arret[]).map((a) => ({ ...a, ...locaux[a.id] })) });
+    await ecrireCache(CLES.tournee, { ...t, arrets: (data as Arret[]).map((a) => ({ ...a, ...arretsLocaux[a.id] })) });
   } else {
     await ecrireCache(CLES.tournee, null);
   }
@@ -398,4 +477,76 @@ export async function oublierArretLocal(id: string) {
   if (!(id in locaux)) return;
   delete locaux[id];
   await ecrireCache(CLES.arretsLocaux, locaux);
+}
+
+// ---------------------------------------------------------------------------
+// Nouveau revendeur (cahier, 3.2) : créé sur place, avec sa position
+// ---------------------------------------------------------------------------
+
+export interface NouveauRevendeur {
+  nom: string;
+  nom_gerant: string;
+  telephone: string;
+  type_pdv: TypePdv;
+  zone_id: string | null;
+  zone_nom: string | null;
+  adresse: string;
+  position: Position | null;
+  photoBase64: string | null;
+}
+
+/** Un autre revendeur du portefeuille avec le même numéro (8 derniers chiffres). */
+export function memeTelephone(portefeuille: Revendeur[], telephone: string) {
+  const fin = telephone.replace(/\D/g, "").slice(-8);
+  return fin.length === 8 ? portefeuille.filter((r) => r.telephone.replace(/\D/g, "").slice(-8) === fin) : [];
+}
+
+export async function creerRevendeur(agentId: string, v: NouveauRevendeur) {
+  const id = nouvelId();
+  const photo = v.photoBase64 ? `revendeurs/${id}/boutique.jpg` : null;
+  await ajouterEnvoi("revendeur.creation", {
+    id,
+    nom: v.nom.trim(),
+    nom_gerant: v.nom_gerant.trim() || null,
+    telephone: v.telephone.trim(),
+    type_pdv: v.type_pdv,
+    zone_id: v.zone_id,
+    adresse: v.adresse.trim() || null,
+    latitude: v.position?.latitude ?? null,
+    longitude: v.position?.longitude ?? null,
+    precision_gps_m: v.position?.precision ?? null,
+    commercial_id: agentId,
+    photo_url: photo,
+  });
+  // La photo part après la fiche : le siège ne l'accepte que pour un revendeur du commercial.
+  if (photo && v.photoBase64) await ajouterEnvoi("photo", { chemin: photo, base64: v.photoBase64, type: "image/jpeg" });
+
+  const revendeur: Revendeur = {
+    id,
+    code: null,
+    nom: v.nom.trim(),
+    nom_gerant: v.nom_gerant.trim() || null,
+    telephone: v.telephone.trim(),
+    adresse: v.adresse.trim() || null,
+    latitude: v.position?.latitude ?? null,
+    longitude: v.position?.longitude ?? null,
+    zone_id: v.zone_id,
+    zone_nom: v.zone_nom,
+    type_pdv: v.type_pdv,
+    niveau: "nouveau",
+    statut: "actif",
+    plafond_credit: 0,
+    encours: 0,
+    en_retard: 0,
+    jours_retard: 0,
+    credit_disponible: 0,
+    derniere_commande_le: null,
+    derniere_visite_le: null,
+    cree_par: agentId,
+    created_at: new Date().toISOString(),
+    local: true,
+  };
+  await ecrireCache(CLES.revendeursLocaux, [...((await lireCache<Revendeur[]>(CLES.revendeursLocaux)) ?? []), revendeur]);
+  await ecrireCache(CLES.portefeuille, [...(await lirePortefeuille()), revendeur].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
+  return revendeur;
 }

@@ -16,5 +16,8 @@ for f in "$T/00_imitation_supabase.sql" $(ls "$M"/*.sql | sort); do
   [ ${PIPESTATUS[0]} -eq 0 ] || { echo "ECHEC"; exit 1; }
 done
 
-echo "== scenario.sql"
-docker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 < "$T/scenario.sql" 2>&1 | grep -E "^ECHEC|^ERROR|réussis"
+# Les scénarios se suivent dans la même base : chacun reprend là où le précédent s'arrête.
+for s in scenario.sql scenario_integrations.sql; do
+  echo "== $s"
+  docker exec -i $C psql -U postgres -q -v ON_ERROR_STOP=1 < "$T/$s" 2>&1 | grep -E "^ECHEC|^ERROR|réussis"
+done

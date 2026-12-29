@@ -3,6 +3,7 @@ import type { CommercialChoix, Revendeur } from "@/lib/revendeurs";
 import { ConfirmationDialog, type Confirmation } from "./confirmation-dialog";
 import type { RevendeurAction } from "./data";
 import { ImportDialog } from "./import-dialog";
+import { LienConsultationDialog } from "./lien-consultation-dialog";
 import { PositionDialog } from "./position-dialog";
 import { RevendeurFormDialog } from "./revendeur-form-dialog";
 
@@ -46,6 +47,11 @@ export function RevendeurDialogs({
         onOpenChange={onOpenChange}
         revendeur={revendeur}
         onSaved={onChanged}
+      />
+      <LienConsultationDialog
+        open={open && type === "consultation"}
+        onOpenChange={onOpenChange}
+        revendeur={revendeur}
       />
       <ConfirmationDialog
         open={open && type !== undefined && CONFIRMATIONS.includes(type)}

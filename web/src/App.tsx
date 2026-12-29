@@ -33,6 +33,7 @@ import CommercialFichePage from "@/pages/main/commerciaux/fiche";
 import HomePage from "@/pages/main/home/page";
 import { Error404Page } from "@/pages/main/pages";
 import ProfilePage from "@/pages/main/profile/page";
+import RelevePage from "@/pages/others/releve";
 import PromotionsPage from "@/pages/main/promotions";
 import RevendeursPage from "@/pages/main/revendeurs";
 import RevendeurFichePage from "@/pages/main/revendeurs/fiche";
@@ -114,6 +115,9 @@ export default function App() {
           </Route>
         </Route>
       </Route>
+
+      {/* Relevé du revendeur : public, ouvert avec son lien secret */}
+      <Route path={`${paths.releve}/:jeton`} element={<RelevePage />} />
 
       {/* Connexion */}
       <Route element={<AuthLayout />}>

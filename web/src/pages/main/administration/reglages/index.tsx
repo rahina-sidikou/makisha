@@ -15,6 +15,7 @@ import { CheckCircleIcon, OctagonAlertIcon, UploadIcon } from "@/icons";
 import { chargerReglages, enregistrerReglages, lireLogo, type CleNombre, type CleTexte, type Reglages } from "@/lib/administration";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { Branchements } from "./branchements";
 
 /** Réglages (cahier, 4.14) : délais et distances des contrôles, rythme des relances, entreprise. */
 export default function ReglagesPage() {
@@ -35,7 +36,10 @@ export default function ReglagesPage() {
       ) : failed || !data ? (
         <LoadFailure onRetry={reload} />
       ) : (
-        <Formulaire initial={data} onSaved={reload} />
+        <div className="grid grid-cols-1 gap-6">
+          <Formulaire initial={data} onSaved={reload} />
+          <Branchements />
+        </div>
       )}
     </>
   );

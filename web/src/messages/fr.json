@@ -917,7 +917,8 @@
       "suspendre": "Suspendre",
       "lever": "Lever la suspension",
       "corbeille": "Mettre à la corbeille",
-      "restaurer": "Restaurer"
+      "restaurer": "Restaurer",
+      "consultation": "Lien de consultation"
     },
     "filtres": {
       "region": "Région",
@@ -1134,6 +1135,29 @@
         "aucun": "Aucun paiement reçu de ce revendeur."
       },
       "aucuneRelance": "Aucune relance envoyée à ce revendeur."
+    },
+    "consultation": {
+      "titre": "Lien de consultation",
+      "description": "{revendeur} ouvre ce lien sur son téléphone pour voir ce qu’il doit et ses derniers paiements, sans compte ni mot de passe.",
+      "eteint": "Les liens de consultation ne sont pas encore activés.",
+      "allumer": "Les activer dans les réglages",
+      "aucun": "Pas de lien actif pour ce revendeur.",
+      "creer": "Créer un lien",
+      "remplacer": "Nouveau lien",
+      "revoquer": "Révoquer le lien",
+      "envoyer": "Envoyer par WhatsApp",
+      "copier": "Copier le lien",
+      "copie": "Lien copié",
+      "uneFois": "Envoyez ou copiez le lien maintenant : il ne sera plus affiché. Il est valable jusqu’au {date}.",
+      "actifJusquau": "Lien actif jusqu’au",
+      "consultations": "Consultations",
+      "consulte": "{count} fois, la dernière {depuis}",
+      "jamaisConsulte": "Pas encore ouvert",
+      "cree": "Créé",
+      "creePar": "{date} par {nom}",
+      "perdu": "Le lien n’est plus affiché après sa création. S’il est perdu, créez-en un nouveau : l’ancien cesse de marcher.",
+      "messageWhatsapp": "Bonjour {revendeur}, voici votre relevé de compte chez {entreprise} (commandes à payer et derniers paiements) : {lien} — valable jusqu’au {date}.",
+      "refuse": "Vous n’avez pas le droit de faire cette action."
     }
   },
   "catalogue": {
@@ -2372,6 +2396,22 @@
         "caisse": "Pour l’entreprise",
         "client": "Le revendeur"
       }
+    },
+    "notifications": {
+      "titre": "{nombre, plural, one {# notification Mobile Money non rapprochée} other {# notifications Mobile Money non rapprochées}}",
+      "aide": "L’opérateur a signalé ces transactions, mais elles ne correspondent à aucun encaissement en attente (référence ou montant). Vérifiez, puis classez-les une fois traitées.",
+      "colonnes": {
+        "recue": "Reçue le",
+        "transaction": "Transaction",
+        "montant": "Montant reçu",
+        "encaissement": "Encaissement",
+        "motif": "Pourquoi",
+        "actions": "Actions"
+      },
+      "voir": "Voir l’encaissement",
+      "aucun": "Pas encore saisi",
+      "classer": "Classer",
+      "refuse": "Vous n’avez pas le droit de faire cette action."
     }
   },
   "creances": {
@@ -2819,7 +2859,28 @@
       "refuse": "vous n’avez pas le droit de le modifier",
       "enregistre": "Réglages enregistrés.",
       "annuler": "Annuler les changements",
-      "enregistrer": "Enregistrer"
+      "enregistrer": "Enregistrer",
+      "branchements": {
+        "titre": "Branchements externes",
+        "aide": "À allumer une fois le contrat signé et le fournisseur branché par l’équipe technique. Chaque interrupteur s’enregistre tout de suite.",
+        "refuse": "Seul l’administrateur peut changer ce réglage.",
+        "integration_whatsapp": {
+          "titre": "Relances envoyées automatiquement par WhatsApp",
+          "aide": "Éteint : chaque relance s’envoie en un clic depuis la page Relances."
+        },
+        "integration_sms": {
+          "titre": "Relances envoyées automatiquement par SMS",
+          "aide": "Éteint : chaque relance s’envoie en un clic depuis la page Relances."
+        },
+        "integration_mobile_money": {
+          "titre": "Vérification automatique du Mobile Money",
+          "aide": "Un encaissement est confirmé quand l’opérateur signale la même transaction, du même montant. Sinon, elle apparaît dans la page Paiements."
+        },
+        "integration_consultation": {
+          "titre": "Liens de consultation pour les revendeurs",
+          "aide": "Depuis la fiche d’un revendeur, le siège crée un lien qui lui montre ce qu’il doit et ses paiements (valable {jours} jours)."
+        }
+      }
     },
     "journal": {
       "title": "Journal d’activité",
@@ -2954,6 +3015,35 @@
         "commune": "Commune",
         "quartier": "Quartier"
       }
+    }
+  },
+  "releve": {
+    "titre": "Relevé de compte",
+    "entreprise": "Relevé de compte",
+    "misAJour": "Mis à jour le {date}",
+    "doit": "Vous devez",
+    "enRetard": "Dont {montant} en retard",
+    "commandes": {
+      "titre": "Commandes à payer",
+      "aucune": "Rien à payer pour l’instant. Merci !",
+      "detail": "Du {date} · total {total} · payé {paye}",
+      "retard": "En retard de {count, plural, one {# jour} other {# jours}}",
+      "echeance": "À payer avant le {date}"
+    },
+    "paiements": {
+      "titre": "Derniers paiements",
+      "aucun": "Aucun paiement enregistré.",
+      "statuts": {
+        "confirme": "Reçu",
+        "en_attente": "En vérification",
+        "rejete": "Non validé"
+      }
+    },
+    "appeler": "Une question ? Appelez le {telephone}",
+    "valable": "Ce lien est personnel. Il est valable jusqu’au {date}.",
+    "invalide": {
+      "titre": "Ce lien n’est pas valable",
+      "texte": "Il a peut-être expiré ou été remplacé. Demandez un nouveau lien à votre commercial."
     }
   }
 }

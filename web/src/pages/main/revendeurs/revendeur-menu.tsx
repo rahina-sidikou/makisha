@@ -10,6 +10,7 @@ import { revendeurPath } from "@/config/paths";
 import { useTranslations } from "@/i18n";
 import {
   CheckCircleIcon,
+  LinkIcon,
   LockIcon,
   MapIcon,
   PencilIcon,
@@ -67,6 +68,10 @@ export function RevendeurMenu({ revendeur, isAdmin, showView = true, onAction }:
             <DropdownMenuItem onClick={() => onAction("position")}>
               <MapIcon />
               {revendeur.latitude === null ? t("placer") : t("position")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAction("consultation")}>
+              <LinkIcon />
+              {t("consultation")}
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />

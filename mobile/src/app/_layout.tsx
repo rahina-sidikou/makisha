@@ -26,6 +26,16 @@ function Navigation() {
         <Stack.Screen name="(onglets)" />
         <Stack.Screen name="visite" />
         <Stack.Screen name="choisir-revendeur" />
+        <Stack.Screen name="revendeur" />
+        <Stack.Screen name="nouveau-revendeur" />
+        <Stack.Screen name="commande" />
+        <Stack.Screen name="encaissement" />
+        <Stack.Screen name="livraisons" />
+        <Stack.Screen name="livraison" />
+        <Stack.Screen name="releve" />
+        <Stack.Screen name="stock" />
+        <Stack.Screen name="alertes" />
+        <Stack.Screen name="documents" />
       </Stack.Protected>
       <Stack.Protected guard={etat === "connecte"}>
         <Stack.Screen name="mot-de-passe" />

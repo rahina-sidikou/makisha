@@ -15,6 +15,7 @@ export interface Profil {
   telephone: string | null;
   code_agent: string | null;
   langue: string;
+  zone_id: string | null;
   zone_nom: string | null;
   role: string;
   actif: boolean;
@@ -48,7 +49,7 @@ export const normaliserTelephone = (saisie: string) => {
 async function lireProfil(id: string): Promise<Profil | null> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, nom_complet, telephone, code_agent, langue, role, actif, deleted_at, mot_de_passe_provisoire, zones(nom)")
+    .select("id, nom_complet, telephone, code_agent, langue, role, actif, deleted_at, mot_de_passe_provisoire, zone_id, zones(nom)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -60,6 +61,7 @@ async function lireProfil(id: string): Promise<Profil | null> {
     telephone: d.telephone,
     code_agent: d.code_agent,
     langue: d.langue,
+    zone_id: d.zone_id ?? null,
     zone_nom: d.zones?.nom ?? null,
     role: d.role,
     actif: d.actif,

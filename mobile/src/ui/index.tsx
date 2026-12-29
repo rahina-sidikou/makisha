@@ -101,25 +101,27 @@ export function Message({ ton, children }: { ton: Ton; children: ReactNode }) {
   );
 }
 
-/** Une liste de gros choix, un seul sélectionné (motifs, objets…). */
+/** Une liste de gros choix, un seul sélectionné (motifs, objets…) ; « deuxColonnes » pour les listes courtes. */
 export function Choix<T extends string>({
   options,
   valeur,
   onChange,
+  deuxColonnes = false,
 }: {
   options: { valeur: T; libelle: string }[];
   valeur: T | null;
   onChange: (valeur: T) => void;
+  deuxColonnes?: boolean;
 }) {
   return (
-    <View style={styles.choix}>
+    <View style={[styles.choix, deuxColonnes && styles.choixColonnes]}>
       {options.map((o) => (
         <Pressable
           key={o.valeur}
           accessibilityRole="radio"
           accessibilityState={{ checked: valeur === o.valeur }}
           onPress={() => onChange(o.valeur)}
-          style={[styles.option, valeur === o.valeur && styles.optionChoisie]}
+          style={[styles.option, deuxColonnes && styles.optionColonne, valeur === o.valeur && styles.optionChoisie]}
         >
           <Text style={[styles.texte, valeur === o.valeur && styles.optionTexteChoisi]}>{o.libelle}</Text>
         </Pressable>
@@ -182,6 +184,8 @@ const styles = StyleSheet.create({
   message: { borderRadius: tailles.arrondi, padding: 14 },
   ligne: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   choix: { gap: 8 },
+  choixColonnes: { flexDirection: "row", flexWrap: "wrap" },
+  optionColonne: { flexBasis: "47%", flexGrow: 1 },
   option: {
     minHeight: 52,
     borderRadius: tailles.arrondi,

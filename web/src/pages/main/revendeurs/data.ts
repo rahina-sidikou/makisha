@@ -80,6 +80,7 @@ export const comparateurs: Record<SortKey, (a: Revendeur, b: Revendeur) => numbe
 export type RevendeurActionType =
   | "edit"
   | "position"
+  | "consultation"
   | "suspendre"
   | "lever"
   | "corbeille"

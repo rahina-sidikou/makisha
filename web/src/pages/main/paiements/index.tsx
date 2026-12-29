@@ -37,6 +37,7 @@ import {
   type Periode,
   type Vue,
 } from "./data";
+import { NotificationsMobileMoney } from "./notifications-mobile-money";
 
 export default function PaiementsPage() {
   const t = useTranslations("paiements");
@@ -128,6 +129,8 @@ export default function PaiementsPage() {
               alerte={totalEspeces > 0}
             />
           </div>
+
+          <NotificationsMobileMoney onOuvrir={setOuvert} />
 
           <Card className="gap-0 p-0 sm:p-0">
             <div className="flex flex-col gap-3 border-b border-gray-200 p-5 xl:flex-row xl:items-center xl:justify-between dark:border-gray-800">

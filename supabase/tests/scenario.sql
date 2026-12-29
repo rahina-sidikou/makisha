@@ -78,7 +78,7 @@ select test.v('Zones : 8 régions + 63 départements + 5 arrondissements', 'admi
   $$select count(*) filter (where niveau = 'region') || '/' || count(*) filter (where niveau = 'departement') || '/' || count(*) filter (where niveau = 'commune') from public.zones$$, '8/63/5');
 select test.v('Chaque zone rattachée à sa région', 'c1', $$select count(*) from public.zones_regions$$, '76');
 select test.v('Commercial : lit les listes de référence', 'c1',
-  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/17');
+  $$select (select count(*) from public.modes_paiement) || '/' || (select count(*) from public.parametres)$$, '5/22');
 select test.v('Commercial : n''ajoute pas de zone', 'c1',
   $$insert into public.zones (niveau, nom) values ('region', 'X')$$, 'ERREUR 42501');
 select test.v('Superviseur : ne change pas les paramètres', 'sup',
@@ -1067,6 +1067,119 @@ select test.v('… pas à celles d''un collègue', 'c2',
 select test.v('… le siège les voit toutes', 'sup',
   $$select public.preuve_accessible('visites/' || :vis1 || '/boutique.jpg')$$, 'true');
 
+-- ------------------------------------------- module 12.3 : revendeurs du téléphone
+select test.v('Revendeur créé sur le terrain avec l''identifiant du téléphone', 'c1', $$
+  with x as (insert into public.revendeurs (id, nom, telephone, commercial_id, latitude, longitude, niveau, plafond_credit)
+    values ('7e57a000-0000-4000-8000-000000000001', 'Boutique du Rond-Point', '96 55 44 33', :c1, 13.51, 2.11, 'premium', 900000)
+    returning niveau || '/' || plafond_credit::int || '/' || (code like 'R%') as r) select r from x$$, 'nouveau/0/true');
+select test.v('… envoyé deux fois : refusé comme doublon', 'c1', $$
+  insert into public.revendeurs (id, nom, telephone, commercial_id) values ('7e57a000-0000-4000-8000-000000000001', 'Boutique du Rond-Point', '96 55 44 33', :c1)$$,
+  'ERREUR 23505');
+select test.v('… sa photo : au commercial, pas à un collègue', 'c1',
+  $$select public.preuve_accessible('revendeurs/7e57a000-0000-4000-8000-000000000001/boutique.jpg')$$, 'true');
+select test.v('… (collègue)', 'c2',
+  $$select public.preuve_accessible('revendeurs/7e57a000-0000-4000-8000-000000000001/boutique.jpg')$$, 'false');
+select test.v('… pas pour un autre commercial que soi', 'c1', $$
+  insert into public.revendeurs (nom, telephone, commercial_id) values ('Pas à moi', '96 00 11 22', :c2)$$, 'ERREUR 42501');
+
+-- ------------------------------- modules 12.4 à 12.6 : vendre, livrer, encaisser sur le téléphone
+select test.v('Vente directe payée comptant, envoyée par le téléphone', 'c1', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object(
+    'id', '7e57a000-0000-4000-8000-000000000010', 'numero', 'C01-2026-00901', 'type', 'vente_directe', 'statut', 'confirmee',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'saisie_le', now(),
+    'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 2)),
+    'livraison', jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000011', 'nom_receptionnaire', 'Ali', 'signature_url', 'livraisons/' || '7e57a000-0000-4000-8000-000000000011' || '/signature.png'),
+    'paiement', jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000012', 'numero', 'R-C01-2026-00001', 'mode_code', 'especes',
+      'montant', (select t.montant from public.tarif(:prod, '7e57a000-0000-4000-8000-000000000001', 2) t))
+  )) ->> 'numero'$$, 'C01-2026-00901');
+select test.v('… livrée sur place, sortie de son stock, payée, encaissement en attente', 'c1', $$
+  select c.statut || '/' || c.statut_paiement || '/'
+    || (select count(*) from public.mouvements_stock m where m.commande_id = c.id and m.source_id = :c1 and m.type = 'livraison') || '/'
+    || (select p.statut from public.paiements p where p.id = '7e57a000-0000-4000-8000-000000000012')
+  from public.commandes c where c.id = '7e57a000-0000-4000-8000-000000000010'$$, 'livree/paye/1/en_attente');
+select test.v('… payée comptant : pas d''alerte de crédit', 'sup',
+  $$select count(*) from public.alertes where type = 'plafond_depasse' and revendeur_id = '7e57a000-0000-4000-8000-000000000001'$$, '0');
+select test.v('… envoyée deux fois : créée une seule fois', 'c1', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000010', 'numero', 'C01-2026-00901', 'revendeur_id', '7e57a000-0000-4000-8000-000000000001',
+    'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 2)))) ->> 'deja'$$, 'true');
+select test.v('… numéro déjà pris (téléphone réinstallé) : le suivant libre', 'c1', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object(
+    'id', '7e57a000-0000-4000-8000-000000000013', 'numero', 'C01-2026-00901', 'type', 'prevente', 'statut', 'confirmee', 'revendeur_id', '7e57a000-0000-4000-8000-000000000001',
+    'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 5)))) ->> 'numero'$$, 'C01-2026-00902');
+select test.v('… vendue à crédit au-delà du plafond : gardée, alerte pour le siège', 'sup',
+  $$select count(*) from public.alertes where type = 'plafond_depasse' and revendeur_id = '7e57a000-0000-4000-8000-000000000001'$$, '1');
+select test.v('… vente directe sans remise au revendeur : refusée', 'c1', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object('id', gen_random_uuid(), 'numero', 'C01-2026-00950', 'type', 'vente_directe',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 1))))$$, 'ERREUR 23514');
+select test.v('… pas pour le revendeur d''un collègue', 'c2', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object('id', gen_random_uuid(), 'numero', 'C02-2026-00001',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 1))))$$, 'ERREUR 42501');
+select test.v('… ni en reprenant l''identifiant d''une vente d''un collègue', 'c2', $$
+  select public.enregistrer_vente_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000010', 'numero', 'C02-2026-00002',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 1))))$$, 'ERREUR 42501');
+
+select test.v('Encaissement Mobile Money sans photo du reçu : refusé', 'c1', $$
+  select public.enregistrer_encaissement_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000014', 'numero', 'R-C01-2026-00002',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'montant', 500, 'mode_code', 'airtel_money', 'reference_transaction', 'TX-777'))$$, 'ERREUR 23514');
+select test.v('… avec la photo : enregistré, réparti comme proposé', 'c1', $$
+  select public.enregistrer_encaissement_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000014', 'numero', 'R-C01-2026-00002',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'montant', 500, 'mode_code', 'airtel_money', 'reference_transaction', 'TX-777',
+    'recu_url', 'paiements/' || '7e57a000-0000-4000-8000-000000000014' || '/recu.jpg',
+    'repartition', jsonb_build_array(jsonb_build_object('commande_id', '7e57a000-0000-4000-8000-000000000013', 'montant', 99999999)))) ->> 'numero'$$, 'R-C01-2026-00002');
+select test.v('… la part proposée ne dépasse pas l''encaissement', 'c1',
+  $$select montant_paye::int from public.commandes where id = '7e57a000-0000-4000-8000-000000000013'$$, '500');
+select test.v('… même référence une deuxième fois : erreur expliquée, pas « déjà envoyé »', 'c1', $$
+  select public.enregistrer_encaissement_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000015', 'numero', 'R-C01-2026-00003',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'montant', 500, 'mode_code', 'airtel_money', 'reference_transaction', 'TX-777',
+    'recu_url', 'paiements/' || '7e57a000-0000-4000-8000-000000000015' || '/recu.jpg'))$$, 'ERREUR 23514');
+select test.v('… renvoyé : rien de plus', 'c1', $$
+  select public.enregistrer_encaissement_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000014', 'numero', 'R-C01-2026-00002',
+    'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'montant', 500, 'mode_code', 'airtel_money', 'reference_transaction', 'TX-777')) ->> 'deja'$$, 'true');
+select test.v('… photo du reçu : au commercial, pas à un collègue', 'c1',
+  $$select public.preuve_accessible('paiements/' || '7e57a000-0000-4000-8000-000000000014' || '/recu.jpg')$$, 'true');
+select test.v('… (collègue)', 'c2',
+  $$select public.preuve_accessible('paiements/' || '7e57a000-0000-4000-8000-000000000014' || '/recu.jpg')$$, 'false');
+
+select test.v('Livraison planifiée par le siège pour le commercial', 'sup', $$
+  with x as (insert into public.livraisons (id, commande_id, livreur_id, statut, date_prevue)
+    values ('7e57a000-0000-4000-8000-000000000016', '7e57a000-0000-4000-8000-000000000013', :c1, 'planifiee', public.aujourdhui()) returning 1) select count(*) from x$$, '1');
+select test.v('… « livrée » sans signature ni photo : refusée', 'c1',
+  $$select public.valider_livraison_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000016', 'statut', 'livree'))$$, 'ERREUR 23514');
+select test.v('… pas par un autre commercial', 'c2', $$
+  select public.valider_livraison_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000016', 'statut', 'livree',
+    'photo_url', 'livraisons/' || '7e57a000-0000-4000-8000-000000000016' || '/photo.jpg'))$$, 'ERREUR 42501');
+select test.v('… remise en partie, ligne par ligne, avec photo', 'c1', $$
+  select public.valider_livraison_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000016', 'statut', 'partielle',
+    'photo_url', 'livraisons/' || '7e57a000-0000-4000-8000-000000000016' || '/photo.jpg', 'nom_receptionnaire', 'Gérant',
+    'lignes', jsonb_build_array(jsonb_build_object('commande_ligne_id',
+      (select cl.id from public.commande_lignes cl where cl.commande_id = '7e57a000-0000-4000-8000-000000000013' and cl.deleted_at is null), 'quantite', 2)))) ->> 'statut'$$,
+  'partielle');
+select test.v('… commande en livraison, 2 sacs sortis de son stock', 'c1', $$
+  select c.statut || '/' || (select sum(m.quantite)::int from public.mouvements_stock m where m.livraison_id = '7e57a000-0000-4000-8000-000000000016')
+  from public.commandes c where c.id = '7e57a000-0000-4000-8000-000000000013'$$, 'en_livraison/2');
+select test.v('… renvoyée : rien de plus', 'c1',
+  $$select public.valider_livraison_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000016', 'statut', 'partielle')) ->> 'deja'$$, 'true');
+
+select test.v('Relevé de stock chez le revendeur', 'c1', $$
+  select public.enregistrer_releve_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000017', 'revendeur_id', '7e57a000-0000-4000-8000-000000000001',
+    'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 7)))) ->> 'id'$$, '7e57a000-0000-4000-8000-000000000017');
+select test.v('… renvoyé : rien de plus', 'c1', $$
+  select (public.enregistrer_releve_terrain(jsonb_build_object('id', '7e57a000-0000-4000-8000-000000000017', 'revendeur_id', '7e57a000-0000-4000-8000-000000000001',
+    'lignes', jsonb_build_array(jsonb_build_object('produit_id', :prod, 'quantite', 7)))) ->> 'deja')
+    || '/' || (select count(*) from public.releve_stock_lignes where releve_id = '7e57a000-0000-4000-8000-000000000017')$$, 'true/1');
+select test.v('… sans produit : refusé', 'c1', $$
+  select public.enregistrer_releve_terrain(jsonb_build_object('id', gen_random_uuid(), 'revendeur_id', '7e57a000-0000-4000-8000-000000000001', 'lignes', '[]'::jsonb))$$,
+  'ERREUR 23514');
+
+select test.v('Perte déclarée sur son stock, avec photo', 'c1', $$
+  with x as (insert into public.mouvements_stock (id, type, produit_id, quantite, source_id, motif, photo_url)
+    values ('7e57a000-0000-4000-8000-000000000018', 'perte', :prod, 1, :c1, 'Sac déchiré', 'mouvements/' || '7e57a000-0000-4000-8000-000000000018' || '/photo.jpg') returning 1)
+  select count(*) from x$$, '1');
+select test.v('… sa photo : au commercial, pas à un collègue', 'c1',
+  $$select public.preuve_accessible('mouvements/' || '7e57a000-0000-4000-8000-000000000018' || '/photo.jpg')$$, 'true');
+select test.v('… (collègue)', 'c2',
+  $$select public.preuve_accessible('mouvements/' || '7e57a000-0000-4000-8000-000000000018' || '/photo.jpg')$$, 'false');
+
 -- ------------------------------------------------------ contrôles globaux
 select test.v('RLS activé sur toutes les tables', 'postgres',
   $$select count(*) from pg_tables where schemaname = 'public' and not rowsecurity$$, '0');
@@ -1075,14 +1188,16 @@ select test.v('Toutes les vues en security_invoker', 'postgres', $$
   where n.nspname = 'public' and c.relkind = 'v' and coalesce(c.reloptions::text, '') not like '%security_invoker=true%'$$, '0');
 select test.v('Aucun droit pour anon / public sur les tables', 'postgres', $$
   select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'PUBLIC')$$, '0');
+-- Seule exception : le relevé d'un revendeur par son lien secret (module 14).
 select test.v('Aucune fonction exécutable par anon / public', 'postgres', $$
-  select count(*) from information_schema.role_routine_grants where routine_schema = 'public' and grantee in ('anon', 'PUBLIC')$$, '0');
+  select count(*) from information_schema.role_routine_grants where routine_schema = 'public' and grantee in ('anon', 'PUBLIC')
+    and routine_name <> 'releve_revendeur'$$, '0');
 select test.v('Fonctions internes fermées aux utilisateurs', 'postgres', $$
   select count(*) from information_schema.role_routine_grants
   where routine_schema = 'public' and grantee = 'authenticated' and routine_name like 'fn\_%'$$, '0');
 select test.v('Temps réel : 7 tables publiées', 'postgres',
   $$select count(*) from pg_publication_tables where pubname = 'supabase_realtime'$$, '7');
-select test.v('Tables', 'postgres', $$select count(*) from pg_tables where schemaname = 'public'$$, '33');
+select test.v('Tables', 'postgres', $$select count(*) from pg_tables where schemaname = 'public'$$, '35');
 
 \pset format unaligned
 \pset tuples_only on

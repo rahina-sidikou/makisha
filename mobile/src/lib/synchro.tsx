@@ -11,6 +11,7 @@ import {
 import { ENVOYEURS } from "@/lib/envoyeurs";
 import { estErreurReseau } from "@/lib/supabase";
 import { telechargerTerrain } from "@/lib/terrain";
+import { telechargerVente } from "@/lib/vente";
 import NetInfo from "@react-native-community/netinfo";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
@@ -41,6 +42,7 @@ const Contexte = createContext<ContexteSynchro | null>(null);
 export function SynchroProvider({ children }: { children: ReactNode }) {
   const { etat, profil, rafraichirProfil } = useAuth();
   const agentId = profil?.id ?? null;
+  const codeAgent = profil?.code_agent ?? null;
   const [enLigne, setEnLigne] = useState(false);
   const [enCours, setEnCours] = useState(false);
   const [compteurs, setCompteurs] = useState({ enAttente: 0, envoyes: 0, erreurs: 0 });
@@ -89,7 +91,10 @@ export function SynchroProvider({ children }: { children: ReactNode }) {
       await rafraichirProfil();
       // Puis ce que le siège a préparé : portefeuille, tournée, journée, visites.
       // (Sans réseau en cours de route, on garde ce qu'on a.)
-      if (agentId) await telechargerTerrain(agentId).catch(() => undefined);
+      if (agentId) {
+        await telechargerTerrain(agentId).catch(() => undefined);
+        await telechargerVente({ id: agentId, code_agent: codeAgent }).catch(() => undefined);
+      }
       const maintenant = new Date().toISOString();
       await ecrireCache(CLE_DERNIERE, maintenant);
       setDerniere(maintenant);
@@ -98,7 +103,7 @@ export function SynchroProvider({ children }: { children: ReactNode }) {
       setEnCours(false);
       await relire();
     }
-  }, [etat, agentId, rafraichirProfil, relire]);
+  }, [etat, agentId, codeAgent, rafraichirProfil, relire]);
 
   // Le réseau revient : on envoie.
   useEffect(

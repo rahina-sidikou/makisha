@@ -67,6 +67,10 @@ export default function Onglets() {
           options={{ title: t("onglets.tournee"), tabBarIcon: icone("map-outline") }}
         />
         <Tabs.Screen
+          name="revendeurs"
+          options={{ title: t("onglets.revendeurs"), tabBarIcon: icone("people-outline") }}
+        />
+        <Tabs.Screen
           name="synchronisation"
           options={{
             title: t("onglets.synchro"),

@@ -1,0 +1,85 @@
+# =====================================================================
+# Makisha — réglages du serveur de production
+# =====================================================================
+# Copier ce fichier sur le serveur puis le remplir :
+#   sudo mkdir -p /etc/makisha
+#   sudo cp /opt/makisha/deploy/config.exemple /etc/makisha/config
+#   sudo nano /etc/makisha/config
+#
+# Ce fichier ne contient AUCUN mot de passe ni clé secrète : les secrets
+# sont créés sur le serveur par les scripts (fichiers protégés, droits 600).
+# Les valeurs ci-dessous sont des exemples à remplacer.
+# =====================================================================
+
+# --- Nom de domaine -----------------------------------------------------
+# Domaine acheté (sans « https:// » ni « www »).
+DOMAINE="votre-domaine.example"
+# Sous-domaines : app.<domaine> = tableau de bord, api.<domaine> = Supabase.
+SOUS_DOMAINE_APP="app"
+SOUS_DOMAINE_API="api"
+# Adresse e-mail pour les certificats HTTPS (Let's Encrypt prévient en cas de souci).
+EMAIL_CERTIFICATS="vous@votre-domaine.example"
+
+# --- Serveur -------------------------------------------------------------
+FUSEAU_HORAIRE="Africa/Niamey"
+# Compte de travail (non-root) créé par preparer-serveur.sh.
+UTILISATEUR_ADMIN="makisha"
+# Fichier d'échange (swap) créé s'il n'y en a pas.
+TAILLE_SWAP="4G"
+
+# --- Supabase auto-hébergé ----------------------------------------------
+SUPABASE_DEPOT="https://github.com/supabase/supabase.git"
+# Version épinglée du dossier docker/ de Supabase : SHA complet (40 caractères)
+# d'un commit, ou nom de tag. Jamais « master ». Pour la choisir :
+#   sudo bash /opt/makisha/deploy/installer-supabase.sh --choisir-version
+SUPABASE_REF=""
+# Dossier d'installation (données de la base et des fichiers comprises).
+SUPABASE_DOSSIER="/opt/supabase"
+
+# --- Tableau de bord web ------------------------------------------------
+# Dossier servi par Caddy (une version par déploiement, lien « actuel »).
+WEB_RACINE="/var/www/makisha"
+# Image Docker utilisée pour construire le tableau de bord (Node.js 22).
+NODE_IMAGE="node:22-bookworm-slim"
+# En-tête Content-Security-Policy : « non » = mode observation (rien n'est
+# bloqué, les écarts s'affichent dans la console du navigateur) ; passer à
+# « oui » après avoir vérifié que toutes les pages fonctionnent.
+CSP_APPLIQUEE="non"
+
+# --- Courriel « mot de passe oublié » (facultatif) ------------------------
+# Sans serveur d'envoi (SMTP), l'administrateur réinitialise les mots de passe
+# depuis le tableau de bord. Le mot de passe SMTP est demandé au clavier.
+SMTP_HOTE=""
+SMTP_PORT="587"
+SMTP_UTILISATEUR=""
+SMTP_EXPEDITEUR=""
+SMTP_NOM_EXPEDITEUR="Makisha"
+
+# --- Sauvegardes ---------------------------------------------------------
+SAUVEGARDE_DOSSIER="/var/backups/makisha"
+# Heure de la sauvegarde quotidienne (heure du serveur).
+SAUVEGARDE_HEURE="02:30"
+# Destination hors serveur, au format rclone « remote:seau/dossier ».
+# Le remote « sauvegardes » est créé par : sauvegarde.sh --configurer-stockage
+RCLONE_DESTINATION="sauvegardes:makisha-sauvegardes/quotidiennes"
+# Durée de conservation (jours), ici et sur le stockage distant.
+GARDER_JOURS_LOCAL=30
+GARDER_JOURS_DISTANT=30
+# Toujours garder au moins ce nombre de sauvegardes, même anciennes
+# (protège si les sauvegardes échouent plusieurs semaines de suite).
+GARDER_MINIMUM=7
+# Phrase secrète de chiffrement, créée par : sauvegarde.sh --initialiser
+PHRASE_SAUVEGARDE_FICHIER="/etc/makisha/phrase-sauvegarde"
+# Facultatif : adresse « ping » Healthchecks.io appelée après chaque sauvegarde
+# réussie (et <adresse>/fail en cas d'échec). Vide = pas d'appel.
+URL_PING_SAUVEGARDE=""
+
+# --- Surveillance --------------------------------------------------------
+# Adresse appelée (POST avec le message) en cas de problème, par exemple
+# un sujet ntfy : https://ntfy.sh/<nom-secret-et-long>. Vide = journal seul.
+ALERTE_URL=""
+# Facultatif : adresse « ping » Healthchecks.io appelée quand tout va bien
+# (Healthchecks prévient si les appels s'arrêtent : serveur éteint).
+URL_PING_SURVEILLANCE=""
+# Alerte si un disque est rempli au-delà de ce pourcentage.
+SEUIL_DISQUE=85

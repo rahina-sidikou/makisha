@@ -28,6 +28,7 @@ export const paths = {
   connexion: "/connexion",
   motDePasseOublie: "/mot-de-passe-oublie",
   nouveauMotDePasse: "/nouveau-mot-de-passe",
+  releve: "/releve",
 } as const;
 
 /** Fiche d'un commercial. */
@@ -55,3 +56,6 @@ export const livraisonsPath = `${paths.tournees}?vue=livraisons`;
 
 /** Reçu imprimable d'un encaissement. */
 export const recuPath = (id: string) => `${paths.paiements}/${id}/recu`;
+
+/** Relevé d'un revendeur, page publique ouverte avec son lien secret. */
+export const relevePath = (jeton: string) => `${paths.releve}/${jeton}`;

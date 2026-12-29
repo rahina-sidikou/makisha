@@ -24,7 +24,7 @@ mobile hors ligne pour les commerciaux.
 - **Base de données** : Supabase (PostgreSQL, authentification) — règles d'accès ligne
   par ligne (RLS), déclencheurs et vues SQL ; 200 contrôles automatiques des règles
   métier (`npm run base:tester`).
-- **Application mobile** (en cours) : React Native + Expo, fonctionnement hors ligne.
+- **Application mobile** : React Native + Expo, fonctionnement hors ligne.
 - **Hébergement prévu** : Supabase auto-hébergé sur un serveur Contabo.
 
 ## Organisation du dépôt
@@ -108,8 +108,9 @@ Les commerciaux se connectent avec leur numéro de téléphone (comptes de test 
 | 9 | Paiements, créances, relances | validé — photo du reçu au bureau à confirmer par l’entreprise |
 | 10 | Vue d'ensemble, alertes, rapports | validé |
 | 11 | Administration : zones, modes de paiement, réglages, journal, corbeille | validé |
+| 12 | Application mobile : journée, tournée (liste et carte), visites, revendeurs, commande, livraison avec signature, encaissement, mon stock, relevé, documents PDF, alertes | 12.1 et 12.2 validés ; 12.3 à 12.6 à valider |
+| 13 | Mise en service sur le serveur Contabo | préparé (dossier `deploy/`), à faire quand le serveur sera loué |
+| 14 | Branchements externes : SMS, WhatsApp, Mobile Money, accès des revendeurs | préparé, désactivé ; à brancher après les contrats avec les fournisseurs |
 
-| 12 | Application mobile — 12.1 socle, 12.2 journée, tournée, visites | validés ; suite en cours |
-
-L'application mobile avance par étapes : socle, journée et visites, revendeurs,
-commande, encaissement et stock, documents et alertes.
+Le suivi GPS quand l'application est fermée demandera la version installable
+(APK) de l'application : Expo Go ne le permet pas.

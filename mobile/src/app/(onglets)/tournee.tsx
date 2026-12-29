@@ -1,7 +1,8 @@
 import { useSynchro } from "@/lib/synchro";
-import { MOTIFS, sauterArret, type Arret, type MotifSansResultat } from "@/lib/terrain";
+import { MOTIFS, positionActuelle, sauterArret, type Arret, type MotifSansResultat, type Position } from "@/lib/terrain";
 import { useTerrain } from "@/lib/use-terrain";
 import { Bouton, Carte, Champ, Choix, Ecran, Message, Texte, Titre } from "@/ui";
+import { CarteTournee } from "@/ui/carte-tournee";
 import { couleurs } from "@/ui/theme";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -18,6 +19,8 @@ export default function Tournee() {
   const [aSauter, setASauter] = useState<Arret | null>(null);
   const [motif, setMotif] = useState<MotifSansResultat | null>(null);
   const [note, setNote] = useState("");
+  const [vue, setVue] = useState<"liste" | "carte">("liste");
+  const [ici, setIci] = useState<Position | null>(null);
 
   if (!terrain) return <ActivityIndicator style={{ marginTop: 80 }} />;
   const { journee, tournee } = terrain;
@@ -45,6 +48,36 @@ export default function Tournee() {
         <Texte doux>{t("tournee.aucune")}</Texte>
       ) : (
         <Texte doux>{t("tournee.progression", { faits: arrets.filter((a) => a.statut !== "prevu").length, total: arrets.length })}</Texte>
+      )}
+
+      {arrets.length > 0 && (
+        <Choix
+          options={[
+            { valeur: "liste" as const, libelle: t("tournee.liste") },
+            { valeur: "carte" as const, libelle: t("tournee.carte") },
+          ]}
+          valeur={vue}
+          onChange={(v) => {
+            setVue(v);
+            if (v === "carte" && !ici) void positionActuelle().then(setIci);
+          }}
+          deuxColonnes
+        />
+      )}
+      {vue === "carte" && (
+        <>
+          <CarteTournee
+            points={arrets
+              .filter((a) => a.latitude !== null && a.longitude !== null)
+              .map((a) => ({ latitude: a.latitude as number, longitude: a.longitude as number, numero: a.ordre, libelle: a.revendeur_nom, couleur: couleurStatut[a.statut] }))}
+            ici={ici}
+          />
+          {arrets.some((a) => a.latitude === null) && (
+            <Texte doux petit>
+              {t("tournee.sansPosition", { nombre: arrets.filter((a) => a.latitude === null).length })}
+            </Texte>
+          )}
+        </>
       )}
 
       {arrets.map((a) => (

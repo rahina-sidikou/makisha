@@ -101,6 +101,10 @@ export async function ajouterEnvoi(type: string, donnees: unknown, id: string = 
 export const envoisAEnvoyer = async () =>
   (await db().getAllAsync<LigneEnvoi>("select * from envois where utilisateur = ? and statut = 'en_attente' order by cree_le", utilisateur)).map(lireEnvoi);
 
+/** Ce qui n'est pas encore arrivé au siège (en attente ou en erreur). */
+export const envoisNonArrives = async () =>
+  (await db().getAllAsync<LigneEnvoi>("select * from envois where utilisateur = ? and statut <> 'envoye' order by cree_le", utilisateur)).map(lireEnvoi);
+
 export const derniersEnvois = async (limite = 30) =>
   (await db().getAllAsync<LigneEnvoi>("select * from envois where utilisateur = ? order by cree_le desc limit ?", utilisateur, limite)).map(lireEnvoi);
 

@@ -1,0 +1,4 @@
+# Fichiers propres à un serveur : jamais dans le dépôt public.
+config
+*.env
+.env*

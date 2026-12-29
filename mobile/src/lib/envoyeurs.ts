@@ -33,6 +33,8 @@ export const ENVOYEURS: Record<string, Envoyeur> = {
 
   position: async (d: Record<string, unknown>) => supabase.from("positions_gps").insert(d),
 
+  "revendeur.creation": async (d: Record<string, unknown>) => supabase.from("revendeurs").insert(d),
+
   "visite.arrivee": async (d: Record<string, unknown>) => supabase.from("visites").insert(d),
   "visite.fin": async ({ id, ...fin }: { id: string } & Record<string, unknown>) => supabase.from("visites").update(fin).eq("id", id),
 
@@ -42,6 +44,14 @@ export const ENVOYEURS: Record<string, Envoyeur> = {
     if (error && /already exists|duplicate/i.test(error.message)) return { error: null };
     return { error: error ? { message: error.message } : null };
   },
+
+  // Ventes, encaissements, livraisons, relevés : une fonction de la base fait tout d'un coup,
+  // et ne refait rien si l'opération est déjà arrivée.
+  vente: async (d: Record<string, unknown>) => supabase.rpc("enregistrer_vente_terrain", { p: d }),
+  encaissement: async (d: Record<string, unknown>) => supabase.rpc("enregistrer_encaissement_terrain", { p: d }),
+  livraison: async (d: Record<string, unknown>) => supabase.rpc("valider_livraison_terrain", { p: d }),
+  releve: async (d: Record<string, unknown>) => supabase.rpc("enregistrer_releve_terrain", { p: d }),
+  mouvement: async (d: Record<string, unknown>) => supabase.from("mouvements_stock").insert(d),
 
   "arret.fait": async ({ id, ...changement }: { id: string } & Record<string, unknown>) => {
     const reponse = await supabase.from("tournee_arrets").update(changement).eq("id", id);
